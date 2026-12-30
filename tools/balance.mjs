@@ -36,11 +36,24 @@ function bot(sk, r) {
       const T = -h.t, k = h.kind;
       if (k === "ring") {
         if (h.t < -8) continue;
+        if (h.v < 0) {
+          // しまってくる輪は、外へぬける
+          const d = h.rr - h.w / 2 - 0.2 - Math.hypot(p.x - h.x, p.z - h.z), eta = (d / -h.v) * 60;
+          if (eta > -4 && eta < 40 && eta < soon) { soon = eta; if (eta <= Math.min(q.lead, 9)) must = Math.atan2(p.x - h.x, p.z - h.z); }
+          continue;
+        }
         const d = Math.hypot(p.x - h.x, p.z - h.z) - h.rr - h.w / 2 - 0.2, eta = (d / h.v) * 60;
         if (eta > -4 && eta < 40 && eta < soon) { soon = eta; if (eta <= Math.min(q.lead, 9)) must = Math.atan2(h.x - p.x, h.z - p.z); }
         continue;
       }
       if (h.t > h.act) continue;
+      if (h.vz) {
+        // よせてくる壁: 切れめへ走り、まにあわなければ、くぐりぬける
+        const eta = Math.max(0, -h.t) + ((p.z - h.z + h.w / 2 + 0.3) / h.vz) * 60, g = f.haz.filter((o) => o.vz && o.k === h.k), gx = g.length > 1 ? (Math.min(g[0].x + g[0].len, g[1].x + g[1].len) + Math.max(g[0].x, g[1].x)) / 2 : 0;
+        if (eta < -4 || p.x < h.x - 0.3 || p.x > h.x + h.len + 0.3) continue;
+        if (eta < 90 && eta < soon) { soon = eta; run = Math.atan2(gx - p.x, 0); if (eta <= Math.min(q.lead, 9)) must = 0; }
+        continue;
+      }
       const live = h.sweep && h.t >= 0;
       const at = live ? { ...h, a: h.a + (h.sweep / 60) * 10, w: h.w + 0.8 } : !h.dmg ? { ...h, w: h.w + 0.8 } : h;
       if (!inHazard(at, p.x, p.z) && !(live && inHazard(h, p.x, p.z))) continue;

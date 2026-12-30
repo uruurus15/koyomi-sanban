@@ -67,9 +67,10 @@ function sectorize(root, L, N = 10, pad = 0.7) {
     root.remove(o);
   }
 }
-var STAGES = { iso: stageIso, susuki: stageSusuki, kumo: stageKumo, yuki: stageYuki, yama: stageYama, higan: stageHigan, take: stageTake, sakura: stageSakura, shibai: stageShibai, kagami: stageKagami },
+var STAGES = { iso: stageIso, susuki: stageSusuki, kumo: stageKumo, yuki: stageYuki, yama: stageYama, higan: stageHigan, take: stageTake, sakura: stageSakura, shibai: stageShibai, tani: stageTani, kagami: stageKagami },
   lT = (i) => new Color(i),
   CALM = {
+    tani: { uTop: "#3c84c0", uMid: "#a8d8d0", uLow: "#fff0b8", uCl: "#fffaf0", uCl2: "#9cc8d0", uGk: 1.1, uCk: 0.5, uStar: 0, sun: "#fff0c8", sunI: 3.1, hi: 1.8 },
     shibai: { uTop: "#5c2c3c", uMid: "#a85c50", uLow: "#f0b070", uCl: "#d89070", uCl2: "#8c4c50", uGk: 0.8, uCk: 0.3, uStar: 0, sun: "#fff0d0", sunI: 3.2, hi: 2.1 },
     sakura: { uTop: "#3c6cc8", uMid: "#f0b0cc", uLow: "#fff0e0", uCl: "#fff4f4", uCl2: "#d0a8d0", uGk: 1.1, uCk: 0.45, uStar: 0.1, sun: "#fff0d8", sunI: 3, hi: 1.85 },
     take: { uTop: "#5c9cb8", uMid: "#f0c890", uLow: "#fff0c0", uCl: "#fff0d8", uCl2: "#b8c8a0", uGk: 1, uCk: 0.3, uStar: 0, sun: "#ffe8b0", sunI: 3, hi: 1.7 },

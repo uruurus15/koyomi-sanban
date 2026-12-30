@@ -532,6 +532,7 @@ var COMBO = {
             n.t <= n.act &&
             (n.kind === "ring" && (n.rr += (n.v / 60) * t),
             n.sweep && (n.a += (n.sweep / 60) * t),
+            n.vz && (n.z += (n.vz / 60) * t),
             !n.hit &&
               n.dmg &&
               inHazard(n, e.x, e.z) &&
