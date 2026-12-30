@@ -152,7 +152,7 @@ gl_FragColor.rgb *= kM; } }`,
     [0.2, 0.13],
     [0.44, 0],
   ],
-  y5 = { bolt: ["#2f6cf0", "#a8dcff"], ghost: ["#2f62ff", "#b8f0ff"], wave: ["#2c78c4", "#fff6ec"], foxring: ["#8a34f0", "#ffd0ff"], oni: ["#12a070", "#e0ffc8"], gale: ["#2f9c8c", "#f4ffe8"], ito: ["#d83c68", "#ffeef4"], don: ["#f07a1c", "#fff0b0"], "": ["#ff7a4a", "#ffe9cf"] },
+  y5 = { bolt: ["#2f6cf0", "#a8dcff"], ghost: ["#2f62ff", "#b8f0ff"], wave: ["#2c78c4", "#fff6ec"], foxring: ["#8a34f0", "#ffd0ff"], oni: ["#12a070", "#e0ffc8"], gale: ["#2f9c8c", "#f4ffe8"], ito: ["#d83c68", "#ffeef4"], haguruma: ["#c83c5c", "#ffe0a0"], don: ["#f07a1c", "#fff0b0"], "": ["#ff7a4a", "#ffe9cf"] },
   RingFx = class {
     constructor(t) {
       let n = b5.length,
@@ -899,7 +899,7 @@ var Hm = class {
             });
         } else if (u.kind === "fox" && !u.own) {
           this.foxfire(u, s, e);
-        } else if (((u.kind === "plume" || u.kind === "whirl" || u.kind === "silk" || u.kind === "ko" || u.kind === "tsubo") && !u.own) || u.kind === "oni") {
+        } else if (((u.kind === "plume" || (cur && cur.id === "karakuri" && /koma|ougi|tsuru/.test(u.kind)) || u.kind === "whirl" || u.kind === "silk" || u.kind === "ko" || u.kind === "tsubo") && !u.own) || u.kind === "oni") {
           // 大天狗の羽根とたつまきは TenguFx がえがく
         } else if (u.kind === "wave" && o < 14) {
           let c = this.wave[o++];
@@ -921,7 +921,7 @@ var Hm = class {
                 c: "#7fa8ff",
                 k: 1,
               }));
-        } else if ((u.kind === "orb" || u.back) && a < 12) {
+        } else if ((u.kind === "orb" || u.kind === "koma" || u.back) && a < 12) {
           let c = this.orb[a++],
             h = u.r * min(1, 0.3 + u.t / 12) * (1 + 0.07 * sin(e * 30 + a));
           ((c.visible = !0),

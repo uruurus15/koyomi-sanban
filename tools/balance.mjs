@@ -24,6 +24,11 @@ function bot(sk, r) {
       if (!q) seen.set(h, (q = { miss: r() < sk.miss, lead: Math.max(2, sk.lead + (r() * 2 - 1) * sk.jit), born: f.f }));
       return q;
     };
+    const dm = f.b.mv && f.b.mv.id === "daruma" && f.b.mv.d;
+    if (dm && dm.R.some(([a, u], k) => f.b.t > u - 6 && f.b.t < u + dm.L)) {
+      const k = dm.R.findIndex(([a, u]) => f.b.t < u + dm.L);
+      if (!plan(dm.R[k]).miss) return (prevIn = o);
+    }
     let soon = 99, dir = null, must = null, run = null;
     for (const h of f.haz) {
       const q = plan(h);

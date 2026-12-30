@@ -10,6 +10,7 @@ var WEAR = {
     kuro: { name: "黒紅", of: "gasha", white: [262, 0.16, 0.24], c: ["#c81c3c", "#38304a", "#f0802c"] },
     asagi: { name: "浅葱", of: "jorou", red: [186, 0.78, 1.02], c: ["#18a0b0", "#ffffff", "#f0802c"] },
     yozakura: { name: "夜桜", of: "shuten", red: [336, 0.84, 1.3], white: [246, 0.42, 0.42], c: ["#ff9cc0", "#38387c", "#f0802c"] },
+    akane: { name: "茜", of: "karakuri", red: [14, 1, 1.0], white: [208, 0.5, 0.5], c: ["#f0602c", "#4a6ca4", "#f0802c"] },
     byakko: { name: "白狐", tour: 1, hair: [36, 0.3, 1], c: ["#e8344a", "#ffffff", "#fff0dc"] },
     kinran: { name: "金襴", way: 8, red: [352, 0.95, 0.62], white: [44, 0.86, 0.9], c: ["#a01c34", "#f4c04c", "#f0802c"] },
     kage: { name: "影", of: "kage", all: 1, c: ["#4038a8", "#28243c", "#c8c4e0"] },

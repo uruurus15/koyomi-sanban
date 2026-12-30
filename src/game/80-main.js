@@ -30,7 +30,8 @@ var store = () => {
   EVERY = [...ORDER, ...EXTRA],
   /** かくし相手は、ほかの全員に勝つとひらく */
   leftFor = () => EVERY.filter((i) => !beaten(i)).length,
-  locked = (i) => i === HIDDEN && leftFor() > 0,
+  // いちど開いたとびらは、相手がふえても閉じない
+  locked = (i) => i === HIDDEN && !(Save.got.door || beaten(HIDDEN)) && leftFor() > 0,
   wearOpen = (k) => {
     let w = WEAR[k];
     return w.way ? max(Save.michi, Save.michi0, Save.michi2) >= w.way : w.of ? beaten(w.of) : w.tour ? !!(Save.six || Save.six0 || Save.six2) : !0;
@@ -160,7 +161,7 @@ function resize() {
 }
 addEventListener("resize", resize);
 var sets = {},
-  MODELS = { ushi: UshiModel, musha: MushaModel, ryu: RyuModel, kyubi: KyubiModel, tengu: TenguModel, gasha: GashaModel, jorou: JorouModel, shuten: ShutenModel, kage: KageModel },
+  MODELS = { ushi: UshiModel, musha: MushaModel, ryu: RyuModel, kyubi: KyubiModel, tengu: TenguModel, gasha: GashaModel, jorou: JorouModel, shuten: ShutenModel, karakuri: KarakuriModel, kage: KageModel },
   cur = null,
   sel = Save.last;
 function warmUp(i) {
@@ -180,11 +181,11 @@ function loadSet(i) {
   return (
     (t.stage.fx = fx),
     (t.b = new MODELS[i](scene)),
-    (t.b.S.uNear.value = t.nr = { ryu: 4.4, ushi: 3.4, kyubi: 3, tengu: 2.6, gasha: 7, jorou: 4, shuten: 3.2, kage: 1.4 }[i] || 2.4),
+    (t.b.S.uNear.value = t.nr = { ryu: 4.4, ushi: 3.4, kyubi: 3, tengu: 2.6, gasha: 7, jorou: 4, shuten: 3.2, karakuri: 2.8, kage: 1.4 }[i] || 2.4),
     (t.tr =
       i === "musha" || i === "kage"
         ? [new Trail(scene, i === "kage" ? "#9a3cff" : "#4a78ff", "#f0f8ff", i === "kage" ? 20 : 26, 0.15)]
-        : [0, 1].map(() => new Trail(scene, { ryu: "#4ab8ff", kyubi: "#c45cff", tengu: "#7ad8c8", gasha: "#e8dcc0", jorou: "#ff4a6a", shuten: "#ff7a2c" }[i] || "#ff6a3a", "#fff2dc", 16, 0.14, 0.6))),
+        : [0, 1].map(() => new Trail(scene, { ryu: "#4ab8ff", kyubi: "#c45cff", tengu: "#7ad8c8", gasha: "#e8dcc0", jorou: "#ff4a6a", shuten: "#ff7a2c", karakuri: "#ff5a7a" }[i] || "#ff6a3a", "#fff2dc", 16, 0.14, 0.6))),
     (t.gh = i === "musha" ? [0, 1, 2].map(() => new MushaModel(scene, !0)) : []),
     (t.ps = [vec(), vec()]),
     t
@@ -241,7 +242,7 @@ function refreshInfo() {
     t = record(sel),
     lk = locked(sel);
   UI.title.classList.toggle("lock", lk);
-  if (lk) UI.info.innerHTML = `<h2><small>${i.title}</small>？？？</h2><p>水鏡に、だれもうつっていない。<br>八体すべてに勝つと、ひらく。</p><div class="rec">のこり ${leftFor()}体</div>`;
+  if (lk) UI.info.innerHTML = `<h2><small>${i.title}</small>？？？</h2><p>水鏡に、だれもうつっていない。<br>九体すべてに勝つと、ひらく。</p><div class="rec">のこり ${leftFor()}体</div>`;
   else UI.info.innerHTML = `<h2${i.name.length > 5 ? ' class="ln"' : ""}><small>${i.title}</small>${i.name}</h2><div class="lv">手ごわさ ${"◆".repeat(i.level)}<b>${"◆".repeat(8 - i.level)}</b><button data-a="emaki">絵巻</button></div><p>${i.note}</p><div class="rec">${t.n ? `挑んだ回数 ${t.n}　勝った回数 ${t.w}${t.w ? `<br>いちばん早い勝ち ${fmtTime(t.t)}` : ""}` : "まだ戦っていない"}</div><div class="seg"><span>つよさ</span>${EASE.map((e, n) => `<button data-a="ease" data-n="${n}"${n === Save.opt.ease ? ' class="on"' : ""}>${e}</button>`).join("")}</div>`;
   for (let e of UI.cards) {
     let n = record(e.dataset.b);
@@ -908,7 +909,7 @@ function onEvent(i) {
         [a, u] = r(o);
       (fx.kick(i.big ? 0.6 : 0.42),
         fx.dust(a, u, 20, 1.6, s.dust, 6),
-        fx.chips(a, u, 12, { ryu: "#8f9ac0", musha: "#6c7086", kyubi: "#cfd6f4", tengu: "#9a8c84", gasha: "#7c5c58", jorou: "#7c9460", shuten: "#8c6a78", kage: "#c8d4f8" }[n] || "#7d6a74", 6),
+        fx.chips(a, u, 12, { ryu: "#8f9ac0", musha: "#6c7086", kyubi: "#cfd6f4", tengu: "#9a8c84", gasha: "#7c5c58", jorou: "#7c9460", shuten: "#8c6a78", karakuri: "#c8905c", kage: "#c8d4f8" }[n] || "#7d6a74", 6),
         s.kick(0.8, a, u));
       break;
     }
@@ -1195,6 +1196,82 @@ function onEvent(i) {
     case "kdrop":
       fx.burst(12, { y: 1.2 }, (o, a) => ({ x: e.x, z: e.z, vx: sin(a) * 3, vy: 3 + rnd() * 2, vz: cos(a) * 3, g: 12, r0: 0.16, r1: 0.1, life: 0.8, k: 9, c: o % 3 ? "#ffffff" : "#28243c" }));
       break;
+    case "tsuki":
+      (fx.kick(0.2), fx.sl.add(e.x, e.z, e.x + sin(e.dir) * 7.6, e.z + cos(e.dir) * 7.6, { w: 0.9, y: 1.7, c: "#ff8a9c", life: 0.2 }));
+      break;
+    case "hiraku": {
+      let [o, a] = r(1.8);
+      (fx.kick(0.4), fx.ring(o, a, "#ffd0d8", 4, 0.3), kamiFubuki(o, 1.8, a, 26, 6, 3), fx.dot({ x: o, y: 1.9, z: a, r0: 0.8, r1: 4.4, life: 0.24, k: 2, c: "#ff8a9c", a: 0.8 }));
+      break;
+    }
+    case "ude":
+      (fx.kick(i.big ? 0.34 : 0.2), fx.dust(e.x, e.z, 6, 1.2, s.dust, 3));
+      break;
+    case "nage":
+    case "ougi":
+      fx.kick(0.08);
+      break;
+    case "kachi":
+      fx.spark(i.x, 0.6, i.z, 0.5, "#ffd890");
+      break;
+    case "mawaru":
+      fx.kick(0.24);
+      for (let q = 0; q < 3; q++) fx.ring(e.x, e.z, q % 2 ? "#ffd890" : "#ff9cac", i.far ? 5 + q * 1.4 : 1.8 + q * 0.95, 0.24 + q * 0.05);
+      kamiFubuki(e.x, 1.6, e.z, 16, i.far ? 10 : 5, 2.6);
+      break;
+    case "hajike": {
+      let [o, a] = r(-1.5);
+      (fx.kick(0.4), fx.ring(o, a, "#ffd070", 3.2, 0.3), fx.spark(o, 1.6, a, 1.4, "#ffd070"), fx.chips(o, a, 8, "#d8963a", 6));
+      break;
+    }
+    case "seri":
+      i.up ? (fx.kick(0.55), fx.dust(e.x, e.z, 18, 1.4, s.dust, 6), kamiFubuki(e.x, 1, e.z, 40, 5, 8), s.kick(0.8, e.x, e.z)) : fx.dust(e.x, e.z, 10, 1.6, s.dust, 3);
+      break;
+    case "tsuru":
+      kamiFubuki(e.x, 2, e.z, 18, 4, 4);
+      break;
+    case "tobu":
+      fx.dot({ x: i.x, y: 1.2, z: i.z, r0: 0.3, r1: 1.3, life: 0.2, k: 2, c: "#ffd0dc", a: 0.8 });
+      break;
+    case "nuku":
+      cur.b.tips.forEach((q) => fx.dot({ x: q.x, y: q.y, z: q.z, r0: 1.8, r1: 0.2, life: 0.35, wait: 0.2, k: 5, ro: 0.4, vr: 5, c: "#ffe4ec" }));
+      break;
+    case "kiru": {
+      fx.kick(i.big ? 0.42 : 0.16);
+      let c = i.big ? "#ff8a9c" : "#ffd0dc";
+      for (let q of i.s ? [i.s] : [-1, 1]) {
+        let [o, a] = r(1.2, q * 3.6),
+          [u, l] = r(4.6, -q * 0.6);
+        fx.sl.add(o, a, u, l, { w: i.big ? 1.5 : 1.1, y: 1.2, c, life: 0.24 });
+      }
+      i.big && (fx.dust(...r(3.4), 14, 1.4, s.dust, 5), s.kick(0.6, e.x, e.z));
+      break;
+    }
+    case "daruma":
+      cur.b.fx.song && cur.b.fx.song(i.end ? "" : "sing");
+      i.on && tell("数えているあいだに打て。ふりむいたら、動くな", 3);
+      break;
+    case "uta":
+      cur.b.fx.song && cur.b.fx.song("sing", i.q);
+      break;
+    case "mita":
+      (cur.b.fx.song && cur.b.fx.song("look", 9), fx.kick(0.3), fx.dot({ ...cur.b.head3(Je), r0: 0.6, r1: 6, life: 0.4, k: 2, c: "#ff5a4a", a: 0.8 }));
+      break;
+    case "mitsuke":
+      (cur.b.head3(Je), fx.bolts.add(Je.clone(), vec(i.x, 0.9, i.z), { w: 0.2, amp: 0.3, life: 0.25, c: "#ff4a3a" }), fx.flash(i.x, 1, i.z, 0.5, "#ff6a5a"), tell("見つかった", 1.6));
+      break;
+    case "yurumu":
+      (cur.b.fx.song && cur.b.fx.song(""), tell("だれも動かない。くやしくて、ぜんまいがゆるんだ", 2.8));
+      break;
+    case "bun":
+      (fx.kick(0.26), fx.dust(e.x, e.z, 10, 1.6, s.dust, 5));
+      break;
+    case "gachan":
+      (fx.kick(0.42), fx.spark(i.x, 1.4, i.z, 1, "#ffd070"), fx.chips(i.x, i.z, 8, "#c8905c", 6), kamiFubuki(i.x, 1.5, i.z, 12, 5, 4), s.kick(0.6, i.x, i.z));
+      break;
+    case "kire":
+      (fx.dust(e.x, e.z, 14, 2, s.dust, 4), tell("ぜんまいが切れた。いまだ", 2.4));
+      break;
     case "utsushi":
       fx.ring(e.x, e.z, KG_COL[i.who], 4, 0.6);
       fx.dot({ x: e.x, y: 3.1, z: e.z, r0: 0.4, r1: 3.4, life: 0.5, c: KG_COL[i.who], k: 2, a: 0.7 });
@@ -1249,7 +1326,7 @@ function onEvent(i) {
       let o = cur.b.head3(Je);
       fx.kick(0.4);
       for (let a = 0; a < 3; a++)
-        fx.dot({ x: o.x, y: o.y, z: o.z, r0: 0.6, r1: 7, life: 0.7, wait: a * 0.13, c: { ushi: "#ffb890", kyubi: "#e0a8ff", tengu: "#ffd8a0", gasha: "#a8ffc8", jorou: "#ffb0c0", shuten: "#ffb070", kage: "#d8a8ff" }[n] || "#a8d0ff", k: 2, a: 0.6 });
+        fx.dot({ x: o.x, y: o.y, z: o.z, r0: 0.6, r1: 7, life: 0.7, wait: a * 0.13, c: { ushi: "#ffb890", kyubi: "#e0a8ff", tengu: "#ffd8a0", gasha: "#a8ffc8", jorou: "#ffb0c0", shuten: "#ffb070", karakuri: "#ffc0c8", kage: "#d8a8ff" }[n] || "#a8d0ff", k: 2, a: 0.6 });
       s.kick(0.8, e.x, e.z);
       break;
     }
@@ -1365,6 +1442,8 @@ function onEvent(i) {
             c: n === "gasha" ? oniC() : rnd() < 0.6 ? "#4a7cff" : "#8fb8ff",
           }));
         }
+      } else if (a === "hako") {
+        (fx.kick(0.2), fx.dust(o.x, o.z, 8, o.r * 0.5, s.dust, 5), kamiFubuki(o.x, 1, o.z, 12, 3, 6));
       } else if (a === "stone") {
         fx.kick(0.18);
         fx.dust(o.x, o.z, 9, o.r * 0.5, s.dust, 5);
@@ -1458,7 +1537,7 @@ function f8(i, t) {
     n = e.geometry.attributes.position;
   return t.fromBufferAttribute(n, floor(rnd() * n.count)).applyMatrix4(e.matrixWorld);
 }
-var PETALS = { ushi: ["#ffb8a8", "#ffd9c0", "#ff9aa8"], musha: ["#ffd6e6", "#f4ecff", "#ffb4cc"], ryu: ["#ffc4d8", "#ffe6ee", "#ff9fc0"], kyubi: ["#ffd0dc", "#fff4f8", "#f7a8c4"], tengu: ["#f2683a", "#ffb04a", "#d83a34"], gasha: ["#e02c40", "#ff7a68", "#c01838"], jorou: ["#b8e070", "#f0f0a0", "#ff6a80"], shuten: ["#ffb8d4", "#ffe4ee", "#ff8ab4"], kage: ["#d8d0ff", "#ffffff", "#a890f0"] },
+var PETALS = { ushi: ["#ffb8a8", "#ffd9c0", "#ff9aa8"], musha: ["#ffd6e6", "#f4ecff", "#ffb4cc"], ryu: ["#ffc4d8", "#ffe6ee", "#ff9fc0"], kyubi: ["#ffd0dc", "#fff4f8", "#f7a8c4"], tengu: ["#f2683a", "#ffb04a", "#d83a34"], gasha: ["#e02c40", "#ff7a68", "#c01838"], jorou: ["#b8e070", "#f0f0a0", "#ff6a80"], shuten: ["#ffb8d4", "#ffe4ee", "#ff8ab4"], karakuri: ["#ff5a6c", "#ffd060", "#ffffff"], kage: ["#d8d0ff", "#ffffff", "#a890f0"] },
   X2 = 0,
   Y2 = 0;
 function winFx(i) {
@@ -1659,7 +1738,7 @@ var Ua = { x: 0, y: 0, r: 60, v: vec(), on: !0 },
   v8 = vec(0, -99, 0),
   isTall = () => scrW < scrH * 0.9,
   tb = () => (cur.id === "ryu" ? -13.2 : cur.id === "musha" ? -10.2 : -12),
-  TITLE_POSE = { ushi: "AB", musha: "BA", ryu: "CA", kyubi: "BC", tengu: "AC", gasha: "CB", jorou: "AB", shuten: "BA", kage: "BA" },
+  TITLE_POSE = { ushi: "AB", musha: "BA", ryu: "CA", kyubi: "BC", tengu: "AC", gasha: "CB", jorou: "AB", shuten: "BA", karakuri: "AC", kage: "BA" },
   titleMood = (i, t) =>
     i > 2.2 && i < 3.9
       ? { eye: [1, 0.15], look: [-0.03, 0.2] }
@@ -1844,7 +1923,7 @@ function updateActors(i, t) {
       let b = n.x - e.x,
         S = n.z - e.z,
         M = hypot(b, S) || 1,
-        y = max(0, { ushi: 5.4, musha: 3.7, ryu: 7.4, kyubi: 4.8, tengu: 4.2, gasha: 5, jorou: 6.4, shuten: 5.0, kage: 2.6 }[s.id] - M),
+        y = max(0, { ushi: 5.4, musha: 3.7, ryu: 7.4, kyubi: 4.8, tengu: 4.2, gasha: 5, jorou: 6.4, shuten: 5.0, karakuri: 4.7, kage: 2.6 }[s.id] - M),
         x = n.x + (b / M) * y,
         A = n.z + (S / M) * y,
         E = max(1, hypot(x, A) / 10.5);
@@ -1877,7 +1956,7 @@ function updateActors(i, t) {
       r1: 0.2,
       life: 0.7,
       k: 4,
-      c: { ushi: "#ff4a2a", musha: "#4a78ff", kyubi: "#c050ff", tengu: "#ff8a3a", gasha: "#4cf0a0", jorou: "#ff4a78", shuten: "#ff6a3a", kage: "#a860ff" }[s.id] || "#4ab0ff",
+      c: { ushi: "#ff4a2a", musha: "#4a78ff", kyubi: "#c050ff", tengu: "#ff8a3a", gasha: "#4cf0a0", jorou: "#ff4a78", shuten: "#ff6a3a", karakuri: "#ff6a7a", kage: "#a860ff" }[s.id] || "#4ab0ff",
     });
   }
   s.b.tails && !paused && !fight.over && tailFire(s.b, n);
@@ -1889,7 +1968,7 @@ function updateActors(i, t) {
   let g =
     s.id === "musha" || s.id === "kage"
       ? [[s.b.tip0, s.b.tip]]
-      : (s.b.hands || []).map((_) => [
+      : s.b.edges || (s.b.hands || []).map((_) => [
           Je.copy(_)
             .setY(_.y + 0.7)
             .clone(),
@@ -1964,7 +2043,7 @@ function updateCamera(i, t) {
       h = smooth(introT / 1.5),
       f = Cam.ih;
     (cur.b.head3(Je), cur.id === "gasha" && (Je.y = max(Je.y, 3.6)), introT < 0.06 ? f.copy(Je) : f.lerp(Je, 1 - Math.exp(-5.5 * i)));
-    let p = lerp({ ushi: 5.2, musha: 3.6, ryu: 6.4, kyubi: 4.4, tengu: 4.2, gasha: 6.5, jorou: 5.6, shuten: 5, kage: 2.6 }[cur.id], { ushi: 9.4, musha: 7.4, ryu: 10.8, kyubi: 8.8, tengu: 8.6, gasha: 13, jorou: 11.4, shuten: 9.4, kage: 5.4 }[cur.id], h) * (r ? 1.45 : 1),
+    let p = lerp({ ushi: 5.2, musha: 3.6, ryu: 6.4, kyubi: 4.4, tengu: 4.2, gasha: 6.5, jorou: 5.6, shuten: 5, karakuri: 4.2, kage: 2.6 }[cur.id], { ushi: 9.4, musha: 7.4, ryu: 10.8, kyubi: 8.8, tengu: 8.6, gasha: 13, jorou: 11.4, shuten: 9.4, karakuri: 8.4, kage: 5.4 }[cur.id], h) * (r ? 1.45 : 1),
       d = r ? 0 : p * 0.13;
     (Je.set(f.x + p * lerp(0.56, 0.34, h), max(0.75, lerp(f.y - 0.5, 1.5, h)), f.z - p * 0.84),
       ln.set(f.x + d, lerp(f.y, f.y * 0.56, h) - (r ? p * 0.1 : 0), f.z),
@@ -1980,8 +2059,8 @@ function updateCamera(i, t) {
       f = sin(h),
       p = cos(h),
       d = r ? 0 : c ? 1.05 : 1.15,
-      v = c ? 4.3 : { ushi: 4.3, musha: 5, ryu: 5.6, kyubi: 5, tengu: 5, gasha: 5.6, jorou: 5.6, shuten: 5.4, kage: 4.3 }[cur.id] + (r ? 0.5 : 0),
-      m = { ushi: 0.92, musha: 1.18, ryu: 1.5, kyubi: 1.2, tengu: 1.2, gasha: 1.7, jorou: 1.3, shuten: 1.3, kage: 0.92 }[cur.id];
+      v = c ? 4.3 : { ushi: 4.3, musha: 5, ryu: 5.6, kyubi: 5, tengu: 5, gasha: 5.6, jorou: 5.6, shuten: 5.4, karakuri: 5, kage: 4.3 }[cur.id] + (r ? 0.5 : 0),
+      m = { ushi: 0.92, musha: 1.18, ryu: 1.5, kyubi: 1.2, tengu: 1.2, gasha: 1.7, jorou: 1.3, shuten: 1.3, karakuri: 1.25, kage: 0.92 }[cur.id];
     (!c || overT > 1.3
       ? (Je.set(o - f * v, c ? 1.35 : 1.25, a - p * v), ln.set(o - p * d, r ? (c ? 0.1 : m - 0.7) : c ? 0.95 : m, a + f * d))
       : (Je.copy(Cam.p), ln.set(n.x, 1.8, n.z)),

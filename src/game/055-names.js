@@ -1,5 +1,5 @@
 /** 立つ所しだいで来る技 */
-var DRILL_POS = { ushi: "ushiro", kyubi: "harai", tengu: "tsubasa", gasha: "kakae", jorou: "harai", shuten: "shiri" };
+var DRILL_POS = { ushi: "ushiro", kyubi: "harai", tengu: "tsubasa", gasha: "kakae", jorou: "harai", shuten: "shiri", karakuri: "neji" };
 /** 技の名まえ。練習で、ひとつだけえらんでくり返すときに使う */
 var MOVES = {
   ushi: { nagi: "腕なぎ", tataki: "振りおろし", tsuno: "角突き", tosshin: "突進", tobi: "跳びおり", ushiro: "足ばらい", shio: "潮吹き", jishin: "地ひびき", shiobashira: "潮柱" },
@@ -10,5 +10,6 @@ var MOVES = {
   gasha: { tataki: "手おとし", nagi: "腕なぎ", kami: "大噛み", hone: "骨の針", onibi: "鬼火", hasami: "はさみ手", kakae: "かきだし", moguri: "亡者の手", ibuki: "冥府の息" },
   jorou: { tsuki: "脚づき", nagi: "脚なぎ", kami: "毒牙", tobi: "跳びかかり", itodama: "糸玉", sudare: "糸すだれ", hiki: "糸引き", harai: "腹おとし", kogumo: "子蜘蛛", tenjo: "天つり", itoguruma: "糸車" },
   shuten: { furi: "金棒ふり", oroshi: "たたきつけ", chidori: "千鳥足", tsuzumi: "腹つづみ", hifuki: "火吹き", tsubo: "酒つぼ", nomi: "大盃", shiri: "尻もち", nage: "金棒なげ", tobi: "大跳び", guruma: "大車輪" },
+  karakuri: { tsuki: "傘づき", ude: "飛び手", koma: "こま", ougi: "扇なげ", mai: "からくり舞", neji: "ねじ払い", seri: "せり", tsuru: "折り鶴", nitou: "四つ手の刃", daruma: "だるまさんがころんだ", zenmai: "ぜんまい暴走" },
   kage: { renda: "四つ打ち", tsuki: "突き", tame: "大狐火", nuke: "うしろ取り", kagami: "水の構え", nigiri: "おにぎり", utsushi: "影うつし", kokono: "九つの影火", suigetsu: "水月" },
 };

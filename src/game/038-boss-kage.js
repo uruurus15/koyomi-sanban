@@ -1,7 +1,7 @@
 /* かくし相手  影こよみ — 水鏡にうつった、もう一人のこよみ
    こよみと同じ大きさ、同じ杖の技。くわえて、これまでの相手の技をうつして使う。
    姿は b.d.an = [動きの名, こま] で模型へつたえる。 */
-var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha", "jorou", "shuten"],
+var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha", "jorou", "shuten", "karakuri"],
   /** 打つ技の動き。ふりかぶりで止め、打つこまに合わせてふりぬく */
   KG_HIT = { a1: [8, 5], a2: [8, 5], a3: [9, 5], a4: [17, 11], thrust: [10, 7] },
   kgAn = (b, name, t, fire) => {
@@ -28,6 +28,7 @@ var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha", "jorou", "shut
     rad: 0.5,
     gap: [24, 16, 9],
     song: "kage",
+    tick: (f, b, dt) => f.shots.forEach((s) => s.kind === "koma" && !s.own && kkRoll(f, s, dt)),
     stage: "kagami",
     level: 8,
     note: "水にうつった、もう一人の自分。杖の技も身のこなしも同じ。これまでの相手の技まで、うつして使う。",
@@ -380,6 +381,19 @@ var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha", "jorou", "shut
               a0 = f.rnd() * PI;
             for (let k = 0; k < n; k++) ev.push([T + k * 46, (f) => (jrBlind(f, a0 + k * (n > 2 ? PI / 3 : PI / 2), 46, 16), f.emit("spin"))]);
             E = T + n * 46 + 40;
+          } else if (c === "karakuri") {
+            // こまが、舞台をころげまわる
+            let n = hard ? 5 : 3;
+            for (let k = 0; k < n; k++)
+              ev.push([
+                T + k * 12,
+                (f, b) => {
+                  let a = b.dir + (k - (n - 1) / 2) * 0.6;
+                  f.shoot({ kind: "koma", x: b.x + sin(a), z: b.z + cos(a), y: 0.5, vx: sin(a) * 7.4, vz: cos(a) * 7.4, r: 0.5, dmg: 13, life: 330, ret: 1, cv: 0, i: k });
+                  f.emit("foxshot");
+                },
+              ]);
+            E = T + n * 12 + 40;
           } else if (c === "shuten") {
             // 足あとに酒がたまり、ふんだ順に火がつく
             let n = hard ? 11 : 8;

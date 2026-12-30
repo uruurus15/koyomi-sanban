@@ -860,6 +860,17 @@ var S3 = {
     sho: { z: Ko(62, 90, 4), make: PT, loop: 1, att: 0.9, rel: 1.1 },
     kai: { z: Ko(38, 74, 4), make: IT, loop: 1, att: 0.07, rel: 0.22 },
     soko: { z: Ko(26, 50, 6), make: kT, loop: 1, att: 1.2, rel: 1.4 },
+    // オルゴール: 櫛の歯をはじく、すんだ音と、歯車のかちり
+    oru: {
+      z: Ko(62, 98, 4),
+      make: (i) => {
+        let f = xh(i),
+          k = (700 / f) ** 0.35;
+        return U0({ parts: [[f, 1, 0.62 * k], [f * 1.003, 0.35, 0.5 * k], [f * 2.01, 0.3, 0.26 * k], [f * 5.42, 0.26, 0.09], [f * 8.9, 0.1, 0.035]].filter((q) => q[0] < 16e3), dur: 2.2, nz: 0.16, nfc: 7e3, ndec: 0.002, seed: i * 7, rms: 0.11, sec: 0.3 });
+      },
+      rel: 0.5,
+      min: 0.8,
+    },
   };
 for (let i in S3) za[i] = { hit: 1, z: [60], make: S3[i] };
 var k2 = (i, t) => za[i].make(t);
