@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 const dir = new URL("../src/game/", import.meta.url).pathname;
 const src = readdirSync(dir).filter((f) => /^0/.test(f)).sort().map((f) => readFileSync(dir + f, "utf8")).join("\n");
-const G = new Function(src + "\nreturn { Fight, BOSSES, ORDER, EXTRA, inHazard, DODGE, FUDA, fudaSum, fudaDraw, michiFoe, michiOrder };")();
+const G = new Function(src + "\nreturn { Fight, BOSSES, ORDER, EXTRA, inHazard, DODGE, FUDA, fudaSum, fudaDraw, michiFoe, michiOrder, TOKU, SON, dayFight, dayOpts, dayAdd };")();
 const { Fight, BOSSES, inHazard } = G;
 const [who = "all", N = 200, ease = 1, charm = ""] = process.argv.slice(2);
 
@@ -109,6 +109,23 @@ function bot(sk, r) {
     prevIn = o;
     return o;
   };
+}
+/** 今日の一番を、N 日ぶん。きまりごとの勝率も出す */
+if (who === "today") {
+  const { TOKU, SON, dayFight, dayOpts, dayAdd } = G, U = {}, cnt = {};
+  for (const [nm, sk] of Object.entries(SKILL)) {
+    let w = 0;
+    for (let i = 0, k = 20260101; i < +N; i++, k = dayAdd(k, 1)) {
+      const q = dayFight(k), f = new Fight(BOSSES[q.id], { ...dayOpts(q), ease: +ease }), b = bot(sk, rng(i * 31 + 5));
+      while (!f.over && f.f < 60 * 420) f.step(b(f));
+      const v = f.over === "win" ? 1 : 0;
+      w += v;
+      for (const x of [TOKU[q.a].name, SON[q.b].name, BOSSES[q.id].name]) { const c = ((U[x] ||= {})[nm] ||= [0, 0]); c[0] += v; c[1]++; }
+    }
+    console.log(`${nm.padEnd(5, "　")} 勝率 ${((w / N) * 100).toFixed(0)}%`);
+  }
+  for (const [x, c] of Object.entries(U)) console.log(x.padEnd(9, "　"), Object.values(c).map(([a, b]) => `${((a / b) * 100).toFixed(0).padStart(3)}%`).join(" "), Object.values(c)[0][1]);
+  process.exit();
 }
 /** 百鬼の道を、たおれるまで進む */
 if (who === "michi") {

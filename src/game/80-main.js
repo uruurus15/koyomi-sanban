@@ -2,7 +2,7 @@ var X3 = "koyomi-boss",
   rnd = Math.random,
   damp = (i, t, e, n) => i + (t - i) * (1 - Math.exp(-e * n)),
   dampAng = (i, t, e, n) => i + wrapAng(t - i) * (1 - Math.exp(-e * n)),
-  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, seen: 0, last: "ushi", wear: "beni", charm: "none", got: {} };
+  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, day: { n: 0, b: 0, L: {} }, seen: 0, last: "ushi", wear: "beni", charm: "none", got: {} };
 try {
   let i = JSON.parse(localStorage.getItem(X3) || "{}");
   (Object.assign(Save.opt, i.opt),
@@ -12,6 +12,7 @@ try {
     CHARMS[i.charm] && (Save.charm = i.charm),
     (Save.got = i.got || {}),
     (Save.seen = i.seen || 0),
+    i.day && i.day.L && (Save.day = { n: i.day.n || 0, b: i.day.b || 0, L: i.day.L }),
     i.auto && Date.now() - i.auto[2] < 6e8 && (Save.auto = i.auto),
     i.run && i.run.o && i.run.o.every((b) => BOSSES[b]) && Object.keys(i.run.got || {}).every((k) => FUDA[k]) && (Save.run = i.run),
     BOSSES[i.last] && (Save.last = i.last));
@@ -37,7 +38,7 @@ var store = () => {
   locked = (i) => i === HIDDEN && !(Save.got.door || beaten(HIDDEN)) && leftFor() > 0,
   wearOpen = (k) => {
     let w = WEAR[k];
-    return w.way ? max(Save.michi, Save.michi0, Save.michi2) >= w.way : w.of ? beaten(w.of) : w.tour ? !!(Save.six || Save.six0 || Save.six2) : !0;
+    return w.day ? Save.day.n >= w.day : w.way ? max(Save.michi, Save.michi0, Save.michi2) >= w.way : w.of ? beaten(w.of) : w.tour ? !!(Save.six || Save.six0 || Save.six2) : !0;
   },
   /** お守りは、その相手に「地」か「天」で勝つともらえる */
   charmOpen = (k) => k === "none" || [0, 1, 2].some((e) => (Save.rec[recKey(CHARMS[k].of, e)] || {}).r > 1),
@@ -245,6 +246,7 @@ function refreshInfo() {
     t = record(sel),
     lk = locked(sel);
   UI.title.classList.toggle("lock", lk);
+  UI.title.querySelector("[data-a=tour]").classList.toggle("nb", !Save.day.L[dayKey()] && EVERY.some(beaten));
   if (lk) UI.info.innerHTML = `<h2><small>${i.title}</small>？？？</h2><p>水鏡に、だれもうつっていない。<br>十体すべてに勝つと、ひらく。</p><div class="rec">のこり ${leftFor()}体</div>`;
   else UI.info.innerHTML = `<h2${i.name.length > 5 ? ' class="ln"' : ""}><small>${i.title}</small>${i.name}</h2><div class="lv">手ごわさ ${"◆".repeat(i.level)}<b>${"◆".repeat(8 - i.level)}</b><button data-a="emaki">絵巻</button></div><p>${i.note}</p><div class="rec">${t.n ? `挑んだ回数 ${t.n}　勝った回数 ${t.w}${t.w ? `<br>いちばん早い勝ち ${fmtTime(t.t)}` : ""}` : "まだ戦っていない"}</div><div class="seg"><span>つよさ</span>${EASE.map((e, n) => `<button data-a="ease" data-n="${n}"${n === Save.opt.ease ? ' class="on"' : ""}>${e}</button>`).join("")}</div>`;
   for (let e of UI.cards) {
@@ -293,6 +295,7 @@ var practice = 0,
   CUTIN = 1.5;
 /** 百鬼の道: いまの一体に挑む。とちゅうでやめても、ここから続けられる */
 var isMichi = () => !!tour && tour.k === "michi",
+  isDay = () => !!tour && tour.k === "day",
   KAN = ["", "一", "二", "三", "四", "五"],
   fudaList = () => Object.keys(tour.got).map((k) => FUDA[k].ico + (tour.got[k] > 1 ? `<sup>${tour.got[k]}</sup>` : "")).join(" ");
 function michiGo(fast) {
@@ -300,6 +303,45 @@ function michiGo(fast) {
   while (tour.i + 1 >= tour.o.length) tour.o.push(...michiOrder(list, tour.o[tour.o.length - 1]));
   Save.run = JSON.parse(JSON.stringify({ ...tour, ease: Save.opt.ease }));
   startFight(tour.o[tour.i], { fast, carry: { ...tour.c, charm: fudaSum(charmNow(), tour.got), foe: michiFoe(tour.i) } });
+}
+/** 今日の一番 */
+var dayTitle = (k) => `${((k / 100) | 0) % 100}月${k % 100}日`,
+  dayRules = (q) => [TOKU[q.a], SON[q.b]].map((r, i) => `<u class="ru${i}"><b>${r.name}</b>${r.t}</u>`).join(""),
+  /** この七日の、はんこ */
+  dayStamps = (k) =>
+    `<span class="st">${[6, 5, 4, 3, 2, 1, 0]
+      .map((i) => {
+        let d = dayAdd(k, -i),
+          w = Save.day.L[d];
+        return `<i class="${w ? "r" + w[0] : ""}${i ? "" : " now"}">${w ? RANKS[w[0]] : ""}<small>${d % 100}</small></i>`;
+      })
+      .join("")}</span>`;
+function dayGo(q, fast) {
+  tour = { k: "day", q };
+  startFight(q.id, { fast, carry: dayOpts(q) });
+}
+function dayResult(won) {
+  let q = tour.q,
+    D = Save.day,
+    e = fight.f / 60,
+    nm = BOSSES[q.id].name,
+    old = D.L[q.k],
+    news = [],
+    tip = !won && (TIPS[q.id] || {})[fight.by],
+    rk = won ? rankOf(fight) : 0,
+    nr = won && (!old || e < old[1]);
+  if (won) {
+    old || D.n++;
+    D.L[q.k] = [max(rk, old ? old[0] : 0), old ? min(old[1], e) : e];
+    // ひと月より前のはんこは、しまう
+    for (let k of Object.keys(D.L)) +k < dayAdd(q.k, -40) && delete D.L[k];
+    let n = dayRun(D.L, q.k);
+    !old && n > 1 && news.push(`${n}日つづけて勝っている`);
+    D.b = max(D.b, n);
+    for (let k in WEAR) WEAR[k].day && !Save.got[k] && (wearOpen(k) ? ((Save.got[k] = 1), news.push(`着物「${WEAR[k].name}」がふえた`)) : old || news.push(`あと${WEAR[k].day - D.n}日勝つと、着物がふえる`));
+    store();
+  }
+  return `<div class="big sm">${won ? "今日の一番　勝ち" : "たおれた"}</div>${won ? `<div class="rank r${rk}">${RANKS[rk]}</div>` : tip ? `<p class="tip"><b>つぎは</b>${tip}</p>` : ""}<p class="pk nwr"><span>${dayTitle(q.k)}　${nm}</span>　<span>${TOKU[q.a].name}・${SON[q.b].name}</span></p><dl>${won ? "" : `<dt>相手の残り</dt><dd>${max(1, Math.round((fight.b.hp / fight.b.hpMax) * 100))}%</dd>`}<dt>かかった時間</dt><dd>${fmtTime(e)}${nr ? ' <span class="new">いちばん早い</span>' : ""}</dd><dt>受けた傷</dt><dd>${fight.stats.dmg}</dd></dl>${dayStamps(q.k)}${news.map((x) => `<p class="news">${x}</p>`).join("")}<div class="row"><button class="btn${won ? "" : " main"}" data-a="retry">もう一度</button>${won ? `<button class="btn" data-a="tell">結果を書きうつす</button>` : ""}<button class="btn${won ? " main" : ""}" data-a="title">相手をえらぶ</button></div>`;
 }
 function michiResult(won) {
   let e = fight.f / 60,
@@ -349,16 +391,16 @@ function startFight(i, { fast: t = !1, carry: e = null, from: pr = 0, drill: dr 
       Input.clear(),
       document.body.classList.toggle("pr", !!pr),
       UI.tell.classList.remove("on"),
-      (UI.om.innerHTML = (isMichi() ? `<b>${tour.i + 1}体め</b>　` : "") + (charmNow() === "none" ? "" : (isMichi() ? "" : "お守り　") + CHARMS[charmNow()].name + "　") + (isMichi() ? fudaList() : "") + (fight.aid ? `狐の加護 <b>${"一二三四"[aidOf(i) - 1]}</b>` : "")),
+      (UI.om.innerHTML = isDay() ? `<b>${TOKU[tour.q.a].name}</b><br>${SON[tour.q.b].name}` : (isMichi() ? `<b>${tour.i + 1}体め</b>　` : "") + (charmNow() === "none" ? "" : (isMichi() ? "" : "お守り　") + CHARMS[charmNow()].name + "　") + (isMichi() ? fudaList() : "") + (fight.aid ? `狐の加護 <b>${"一二三四"[aidOf(i) - 1]}</b>` : "")),
       UI.om.classList.remove("used"),
       (UI.dr.hidden = !dr),
       dr && drillInfo(),
-      pr || isMichi() || record(i).n++,
+      pr || isMichi() || isDay() || record(i).n++,
       store(),
       (UI.bn.textContent = s.name),
       (UI.bt.textContent = s.title),
       (UI.name.querySelector("b").textContent = s.name),
-      (UI.name.querySelector("small").textContent = (isMichi() ? `${tour.i + 1}体め　` : "") + s.title),
+      (UI.name.querySelector("small").textContent = (isDay() ? "今日の一番　" : isMichi() ? `${tour.i + 1}体め　` : "") + s.title),
       (overT = 0),
       (paused = !1),
       (panel = ""),
@@ -422,6 +464,7 @@ function showResult(i) {
     n = record(t.id),
     s;
   if (((Input.playing = !1), Input.clear(), isMichi())) s = michiResult(i);
+  else if (isDay()) s = dayResult(i);
   else if (i) {
     let r = !practice && (!n.w || e < n.t),
       rk = rankOf(fight),
@@ -463,7 +506,9 @@ var COMMANDS = {
   go: () => (locked(sel) ? (uiSfx("back"), UI.info.classList.remove("nudge"), UI.info.offsetWidth, UI.info.classList.add("nudge")) : startFight(sel)),
   tour: () => {
     panel = "tour";
-    UI.tour.querySelector(".two").innerHTML = Object.entries(TOURS)
+    let q = dayFight(dayKey()),
+      dw = Save.day.L[q.k];
+    UI.tour.querySelector(".two").innerHTML = `<button class="btn day main" data-a="run" data-n="day"><b>今日の一番<small>${dayTitle(q.k)}</small></b><strong>${BOSSES[q.id].name}</strong><span>${dayRules(q)}</span>${dayStamps(q.k)}<em>${dw ? `今日は勝った　${fmtTime(dw[1])}` : "日づけがかわると、相手もきまりもかわる"}${Save.day.n ? `　勝った日 ${Save.day.n}` : ""}</em></button>` + Object.entries(TOURS)
       .map(([k, w]) => {
         let L = w.list(),
           b = Save[allKey(k)];
@@ -475,11 +520,13 @@ var COMMANDS = {
     UI.tour.querySelector(".two").innerHTML += `<button class="btn way" data-a="run" data-n="michi"><b>百鬼の道</b><span>相手は順不同。勝つたびに、お札を一枚えらんで強くなる。相手も、一体ごとに手ごわくなる。どこまで行けるか。</span><em>${mk ? `いちばん遠くまで ${mk}体` : "まだ歩いていない"}</em></button>${R ? `<button class="btn cont" data-a="cont"><b>百鬼の道のつづき</b><span>${EASE[R.ease]}　${R.i + 1}体め　${BOSSES[R.o[R.i]].name}から</span></button>` : ""}`;
     show("title", "tour");
     focusOn(UI.tour.querySelector(".btn"));
+    UI.tour.querySelector(".pan").scrollTop = 0;
   },
   run: (i) => {
     practice = 0;
     slowly(0);
     let k = i.dataset.n;
+    if (k === "day") return dayGo(dayFight(dayKey()));
     if (k === "michi") {
       tour = { k, o: [], i: 0, t: 0, d: 0, got: {}, c: {} };
       return michiGo();
@@ -523,7 +570,7 @@ var COMMANDS = {
     let k = i.dataset.n;
     if (!wearOpen(k)) {
       uiSfx("back");
-      UI.wear.querySelector(".hint").textContent = WEAR[k].way ? `「百鬼の道」で${WEAR[k].way}体しずめると、ひらく。` : WEAR[k].tour ? "「全員つづけて」を勝ちぬくと、ひらく。" : `${locked(WEAR[k].of) ? "かくれた相手" : BOSSES[WEAR[k].of].name}に勝つと、ひらく。`;
+      UI.wear.querySelector(".hint").textContent = WEAR[k].day ? `「今日の一番」に${WEAR[k].day}日勝つと、ひらく。` : WEAR[k].way ? `「百鬼の道」で${WEAR[k].way}体しずめると、ひらく。` : WEAR[k].tour ? "「全員つづけて」を勝ちぬくと、ひらく。" : `${locked(WEAR[k].of) ? "かくれた相手" : BOSSES[WEAR[k].of].name}に勝つと、ひらく。`;
       return;
     }
     Save.wear = k;
@@ -606,7 +653,19 @@ var COMMANDS = {
   resume: () => setPaused(!1),
   pause: () => setPaused(!0),
   retry: () => {
-    isMichi() ? COMMANDS.run({ dataset: { n: "michi" } }) : tour ? ((tour = { ...tour, i: 0, t: 0, d: 0 }), startFight(tour.o[0], { fast: !0 })) : startFight(fight.def.id, { fast: !0, from: practice, drill: fight.drill ? fight.drill.id : "" });
+    isDay() ? dayGo(tour.q, !0) : isMichi() ? COMMANDS.run({ dataset: { n: "michi" } }) : tour ? ((tour = { ...tour, i: 0, t: 0, d: 0 }), startFight(tour.o[0], { fast: !0 })) : startFight(fight.def.id, { fast: !0, from: practice, drill: fight.drill ? fight.drill.id : "" });
+  },
+  tell: (i) => {
+    let q = tour && tour.q,
+      w = q && Save.day.L[q.k];
+    if (!w) return;
+    let ok = () => (i.textContent = "書きうつした"),
+      no = () => (i.textContent = "うつせなかった");
+    try {
+      navigator.clipboard.writeText(`小狐こよみの三番勝負\n${dayTitle(q.k)} 今日の一番\n${BOSSES[q.id].name}(${TOKU[q.a].name}・${SON[q.b].name})\n【${RANKS[w[0]]}】 ${fmtTime(w[1])}`).then(ok, no);
+    } catch {
+      no();
+    }
   },
   slow: () => (slowly(!tempo), uiSfx("page"), focusOn(UI.pause.querySelector("[data-a=slow]"))),
   drill: (i) => startFight(fight.def.id === sel || mode === "title" ? sel : fight.def.id, { fast: !0, from: +i.dataset.p, drill: i.dataset.n }),

@@ -13,6 +13,7 @@ var WEAR = {
     akane: { name: "茜", of: "karakuri", red: [14, 1, 1.0], white: [208, 0.5, 0.5], c: ["#f0602c", "#4a6ca4", "#f0802c"] },
     orochi: { name: "翡翠", of: "orochi", red: [166, 0.86, 0.62], white: [46, 0.5, 0.98], c: ["#0c7c60", "#f8e8b0", "#f0802c"] },
     byakko: { name: "白狐", tour: 1, hair: [36, 0.3, 1], c: ["#e8344a", "#ffffff", "#fff0dc"] },
+    hiyori: { name: "日和", day: 7, red: [203, 0.72, 1.42], white: [48, 0.72, 1], c: ["#6cb8f0", "#fff0b0", "#f0802c"] },
     kinran: { name: "金襴", way: 8, red: [352, 0.95, 0.62], white: [44, 0.86, 0.9], c: ["#a01c34", "#f4c04c", "#f0802c"] },
     kage: { name: "影", of: "kage", all: 1, c: ["#4038a8", "#28243c", "#c8c4e0"] },
   },
