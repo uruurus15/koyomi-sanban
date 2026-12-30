@@ -196,9 +196,8 @@ function gashaAura(m, b) {
   // 目の火が尾をひく
   for (let n of m.eyes) {
     n.getWorldPosition(Je);
-    fx.dot({ x: Je.x, y: Je.y + 0.08, z: Je.z, vy: 0.5, dr: 0, r0: 0.5, r1: 0.42, life: 0.034, k: 10, sd: 0.3, c: "#8effc0" });
     fx.dot({ x: Je.x, y: Je.y, z: Je.z, r0: 0.9, life: 0.02, c: "#38f0a0", a: 0.3 });
-    rnd() < 0.25 && fx.dot({ x: Je.x, y: Je.y + 0.15, z: Je.z, vy: 1.1 + rnd(), vx: (rnd() - 0.5) * 0.5, vz: (rnd() - 0.5) * 0.5, r0: 0.28, r1: 0.03, life: 0.5, k: 4, c: oniC() });
+    rnd() < 0.14 && fx.dot({ x: Je.x, y: Je.y + 0.55, z: Je.z, vy: 1.1 + rnd(), vx: (rnd() - 0.5) * 0.5, vz: (rnd() - 0.5) * 0.5, r0: 0.28, r1: 0.03, life: 0.5, k: 4, c: oniC() });
   }
   let h = m.heart,
     hot = b.st === "down" ? 1.5 : 1;
