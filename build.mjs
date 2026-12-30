@@ -18,6 +18,7 @@ const js = transformSync(`(()=>{${read(dir + "vendor/three.js", "utf8")}\n${game
 }).code.trim();
 const html = read(dir + "page.html", "utf8")
   .replace(/\{\{(\w+)\}\}/g, (_, f) => read(`${dir}fonts/${f}.woff2`).toString("base64"))
+  .replace("[[icon]]", () => read(dir + "icon.png").toString("base64"))
   .replace("/*GAME*/", () => js);
 writeFileSync(out, html);
 console.log(`${out}  ${(html.length / 1024).toFixed(0)} KB`);

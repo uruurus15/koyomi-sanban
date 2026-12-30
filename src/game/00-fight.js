@@ -202,6 +202,7 @@ var COMBO = {
       let u = 0,
         l = 0,
         c = COMBO[e.st],
+        p0 = e.buf,
         h = e.st === "idle" || e.st === "charge",
         f =
           h ||
@@ -210,7 +211,9 @@ var COMBO = {
           (e.st === "thrust" && e.t > 22) ||
           (e.st === "heal" && e.t < 34) ||
           (e.st === "dodge" && e.t > DODGE.i1 + 1) ||
-          (e.st === "special" && e.t > 78),
+          (e.st === "special" && e.t > 78) ||
+          // 受け身: たおれても、よければすぐ起きる
+          (p0 === "dodge" && ((e.st === "down" && e.t > 20) || (e.st === "hurt" && e.t > 10))),
         p = e.buf;
       if (p === "dodge" && f && e.dodges > 0) {
         e.buf = "";
@@ -250,6 +253,8 @@ var COMBO = {
           (e.hold = 1),
           this.near() < 5.2 ? (e.dir = this.aimDir()) : a > 0.2 && (e.dir = atan2(s, r)),
           (e.adir = e.dir),
+          // 少し遠いときは、ふみこみをのばして届かせる
+          (e.lunge = clamp(this.near() - 2.2, 0, 1.3) * (this.near() < 4.6)),
           this.emit("swing", { n: d }));
       }
       switch ((t.hold || (e.hold = 0), e.st)) {
@@ -293,7 +298,7 @@ var COMBO = {
         case "a3":
         case "a4": {
           let d = COMBO[e.st],
-            v = e.t < d.hit[0][0] + 2 ? (d.step / (d.hit[0][0] + 2)) * 60 : 0;
+            v = e.t < d.hit[0][0] + 2 ? ((d.step + (e.lunge || 0)) / (d.hit[0][0] + 2)) * 60 : 0;
           this.near() > 1.1 && ((u = sin(e.dir) * v), (l = cos(e.dir) * v));
           for (let m of d.hit) e.t === m[0] && this.swing(m, e.st);
           e.t >= d.dur ? this.set("idle") : e.t > d.next && !e.hold && a > 0.3 && this.set("idle");

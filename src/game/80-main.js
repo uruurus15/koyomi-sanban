@@ -11,6 +11,7 @@ try {
     WEAR[i.wear] && (Save.wear = i.wear),
     (Save.got = i.got || {}),
     (Save.seen = i.seen || 0),
+    i.auto && Date.now() - i.auto[2] < 6e8 && (Save.auto = i.auto),
     BOSSES[i.last] && (Save.last = i.last));
 } catch {}
 var store = () => {
@@ -114,10 +115,20 @@ var Js = null,
 #include <colorspace_fragment>
 }`,
   };
+/** 自動のとき、重ければまず解像度を下げ、それでも重ければ画質の段を下げる。
+    つぎに開いたときは、覚えておいた所から(一週間たてば、はじめから) */
+var resK = 1;
+Save.auto && ((autoQ = min(autoQ, Save.auto[0])), (resK = min(1, Save.auto[1])));
+function lighten() {
+  resK > 0.75 ? (resK -= 0.14) : autoQ > 0 && ((resK = 1), autoQ--);
+  Save.auto = [autoQ, resK, Date.now()];
+  store();
+  resize();
+}
 function resize() {
   ((scrW = innerWidth), (scrH = innerHeight));
   let i = quality(),
-    t = min(devicePixelRatio || 1, [1, 1.5, 2][i]);
+    t = min(devicePixelRatio || 1, [1, 1.5, 2][i]) * (Save.opt.q < 0 ? resK : 1);
   if (
     (renderer.setPixelRatio(t),
     renderer.setSize(scrW, scrH, !1),
@@ -1757,8 +1768,8 @@ function frame(i) {
     mode === "fight" &&
       !paused &&
       Save.opt.q < 0 &&
-      autoQ > 0 &&
-      ((_h = i > 0.0245 ? _h + i : max(0, _h - i * 1.5)), _h > 2.5 && ((_h = 0), autoQ--, resize())));
+      (autoQ > 0 || resK > 0.75) &&
+      ((_h = i > 0.0215 ? _h + i : max(0, _h - i * 1.5)), _h > 1.8 && ((_h = 0), lighten())));
   let e = i;
   if (((clock += e), (introT += paused ? 0 : e), mode === "intro")) {
     let u = introT - e;
