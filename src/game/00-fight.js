@@ -51,7 +51,7 @@ var COMBO = {
   HS = 270,
   Ld = 100,
   Fight = class {
-    constructor(t, { seed: e = 1, hp: n = 100, heals: s, gauge: r = 0, phase: o = 1, ease: lv = 1, drill: dr = "", charm: ch = "", foe: fo = null, saved: sv = 0 } = {}) {
+    constructor(t, { seed: e = 1, hp: n = 100, heals: s, gauge: r = 0, phase: o = 1, ease: lv = 1, drill: dr = "", charm: ch = "", foe: fo = null, saved: sv = 0, aid = 0 } = {}) {
       /* foe: 百鬼の道での、相手の手ごわさ {hp, hurt, rest} */
       fo && (t = { ...t, hp: Math.round(t.hp * fo.hp), poise: Math.round(t.poise * sqrt(fo.hp)) });
       ((this.def = t),
@@ -59,7 +59,9 @@ var COMBO = {
         /* ひとつの技だけをくり返す練習。n: 出た数 / ok: 傷を受けずにすんだ数 / run: つづけて */
         (this.drill = dr && t.moves[dr] ? { id: dr, n: 0, ok: 0, run: 0, best: 0, on: 0, hit: 0 } : null),
         /* つよさ: 0 やさしい・1 ふつう・2 きびしい。受ける傷と、相手の休む間だけが変わる */
-        (this.hard = ([0.6, 1, 1.35][lv] ?? 1) * (fo ? fo.hurt : 1)),
+        (this.hard = ([0.6, 1, 1.35][lv] ?? 1) * (fo ? fo.hurt : 1) * (1 - aid)),
+        /* 加護: 負けがつづいたときの助け。受ける傷がこの割合だけへる */
+        (this.aid = aid),
         (this.rest = ([1.3, 1, 0.7][lv] ?? 1) * (fo ? fo.rest : 1)),
         (this.by = ""),
         (this.rnd = BS(e)),

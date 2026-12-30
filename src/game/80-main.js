@@ -2,7 +2,7 @@ var X3 = "koyomi-boss",
   rnd = Math.random,
   damp = (i, t, e, n) => i + (t - i) * (1 - Math.exp(-e * n)),
   dampAng = (i, t, e, n) => i + wrapAng(t - i) * (1 - Math.exp(-e * n)),
-  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, seen: 0, last: "ushi", wear: "beni", charm: "none", got: {} };
+  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, seen: 0, last: "ushi", wear: "beni", charm: "none", got: {} };
 try {
   let i = JSON.parse(localStorage.getItem(X3) || "{}");
   (Object.assign(Save.opt, i.opt),
@@ -24,6 +24,9 @@ var store = () => {
   /** 記録は、つよさごとに分ける。「ふつう」は前からの名まえのまま */
   recKey = (i, e = Save.opt.ease) => (e === 1 ? i : i + e),
   record = (i, e) => Save.rec[recKey(i, e)] || (Save.rec[recKey(i, e)] = { n: 0, w: 0, t: 0, d: 0 }),
+  /** 狐の加護: 同じ相手に二回つづけて負けると、受ける傷がへりはじめる。勝つと消える(きびしいでは、つかない) */
+  aidOf = (i) => (Save.opt.aid && Save.opt.ease < 2 ? min(4, max(0, (record(i).l || 0) - 1)) : 0),
+  AID = 0.08,
   allKey = (k = "all") => (Save.opt.ease === 1 ? k : k + Save.opt.ease),
   /** どのつよさでもよいので、勝ったことがあるか */
   beaten = (i) => [0, 1, 2].some((e) => (Save.rec[recKey(i, e)] || {}).w > 0),
@@ -48,7 +51,7 @@ var store = () => {
   /** 勝ちぶり。受けた傷と、食べたおにぎりで決まる */
   rankOf = (f) => {
     let c = f.stats.dmg + (f.p.healMax - f.p.heals) * 15;
-    return c <= 30 ? 3 : c <= 90 ? 2 : 1;
+    return c <= 30 && !f.aid ? 3 : c <= 90 ? 2 : 1;
   };
 Input.mouse = Save.opt.mouse;
 VIB.on = Save.opt.vib;
@@ -340,13 +343,13 @@ function startFight(i, { fast: t = !1, carry: e = null, from: pr = 0, drill: dr 
     pr && ((tour = null), (e = { phase: pr, gauge: 50, drill: dr }));
     ((sel = i), showSet(i));
     let s = BOSSES[i];
-    ((fight = new Fight(s, { seed: ++J3, ease: Save.opt.ease, charm: charmNow(), ...(e || {}) })),
+    ((fight = new Fight(s, { seed: ++J3, ease: Save.opt.ease, charm: charmNow(), aid: e ? 0 : aidOf(i) * AID, ...(e || {}) })),
       ng(),
       _2(),
       Input.clear(),
       document.body.classList.toggle("pr", !!pr),
       UI.tell.classList.remove("on"),
-      (UI.om.innerHTML = (isMichi() ? `<b>${tour.i + 1}体め</b>　` : "") + (charmNow() === "none" ? "" : (isMichi() ? "" : "お守り　") + CHARMS[charmNow()].name + "　") + (isMichi() ? fudaList() : "")),
+      (UI.om.innerHTML = (isMichi() ? `<b>${tour.i + 1}体め</b>　` : "") + (charmNow() === "none" ? "" : (isMichi() ? "" : "お守り　") + CHARMS[charmNow()].name + "　") + (isMichi() ? fudaList() : "") + (fight.aid ? `狐の加護 <b>${"一二三四"[aidOf(i) - 1]}</b>` : "")),
       UI.om.classList.remove("used"),
       (UI.dr.hidden = !dr),
       dr && drillInfo(),
@@ -423,7 +426,7 @@ function showResult(i) {
     let r = !practice && (!n.w || e < n.t),
       rk = rankOf(fight),
       seal = `<div class="rank r${rk}">${RANKS[rk]}</div>`;
-    practice || (n.w++, (n.r = max(n.r || 0, rk)), r && (n.t = e));
+    practice || (n.w++, (n.l = 0), (n.r = max(n.r || 0, rk)), r && (n.t = e));
     (tour && ((tour.t += e), (tour.d += fight.stats.dmg), tour.i++));
     let o = tour && tour.i >= tour.o.length,
       ak = o && allKey(tour.k),
@@ -446,8 +449,10 @@ function showResult(i) {
   } else {
     let tip = (TIPS[t.id] || {})[fight.by],
       ph = fight.b.phase,
+      a0 = aidOf(t.id),
+      a1 = practice || tour ? 0 : ((n.l = (n.l || 0) + 1), store(), aidOf(t.id)),
       dk = tour ? "" : (MOVES[t.id][fight.by] ? fight.by : fight.by === "kaeshi" ? "kagami" : "");
-    s = `<div class="big">たおれた</div>${tip ? `<p class="tip"><b>つぎは</b>${tip}</p>` : ""}<dl><dt>相手の残り</dt><dd>${Math.max(1, Math.round((fight.b.hp / fight.b.hpMax) * 100))}%</dd><dt>戦った時間</dt><dd>${fmtTime(e)}</dd></dl><div class="row"><button class="btn main" data-a="retry">${tour ? TOURS[tour.k].again : "もう一度"}</button>${!tour && ph > 1 && !practice ? `<button class="btn" data-a="from" data-n="${ph}">${["", "一", "二", "三"][ph]}の段を練習</button>` : ""}${practice ? `<button class="btn" data-a="go">はじめから挑む</button>` : ""}${dk ? `<button class="btn" data-a="drill" data-n="${dk}" data-p="${ph}">「${MOVES[t.id][dk]}」だけ練習</button>` : ""}<button class="btn" data-a="title">相手をえらぶ</button></div>`;
+    s = `<div class="big">たおれた</div>${tip ? `<p class="tip"><b>つぎは</b>${tip}</p>` : ""}<dl><dt>相手の残り</dt><dd>${Math.max(1, Math.round((fight.b.hp / fight.b.hpMax) * 100))}%</dd><dt>戦った時間</dt><dd>${fmtTime(e)}</dd></dl>${a1 > a0 ? `<p class="news">狐の加護が、${a0 ? "すこし強くなった" : "ついた"}。受ける傷が${Math.round(a1 * AID * 100)}%へる</p>` : ""}<div class="row"><button class="btn main" data-a="retry">${tour ? TOURS[tour.k].again : "もう一度"}</button>${!tour && ph > 1 && !practice ? `<button class="btn" data-a="from" data-n="${ph}">${["", "一", "二", "三"][ph]}の段を練習</button>` : ""}${practice ? `<button class="btn" data-a="go">はじめから挑む</button>` : ""}${dk ? `<button class="btn" data-a="drill" data-n="${dk}" data-p="${ph}">「${MOVES[t.id][dk]}」だけ練習</button>` : ""}<button class="btn" data-a="title">相手をえらぶ</button></div>`;
   }
   ((UI.res.innerHTML = s),
     show("won"),
@@ -587,6 +592,9 @@ var COMMANDS = {
   mouse: () => {
     ((Save.opt.mouse = Input.mouse = Input.mouse ? 0 : 1), store(), refreshOpts());
   },
+  aid: () => {
+    ((Save.opt.aid = Save.opt.aid ? 0 : 1), store(), refreshOpts());
+  },
   vib: () => {
     ((Save.opt.vib = VIB.on = VIB.on ? 0 : 1), store(), refreshOpts(), rumble(120, 0.6));
   },
@@ -657,7 +665,8 @@ function refreshOpts() {
     (UI.opt.querySelector("[data-a=mouse]").textContent = Save.opt.mouse ? "左で打つ・右でよける" : "見まわす"),
     (UI.opt.querySelector("[data-a=btn]").textContent = BTNSIZE[Save.opt.btn ?? 1]),
     (UI.opt.querySelector("[data-a=lefty]").textContent = Save.opt.lefty ? "左がわ" : "右がわ"),
-    (UI.opt.querySelector("[data-a=vib]").textContent = Save.opt.vib ? "あり" : "なし"));
+    (UI.opt.querySelector("[data-a=vib]").textContent = Save.opt.vib ? "あり" : "なし"),
+    (UI.opt.querySelector("[data-a=aid]").textContent = Save.opt.aid ? "あり" : "なし"));
 }
 UI.opt.addEventListener("input", (i) => {
   let t = i.target,
