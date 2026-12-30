@@ -2,13 +2,14 @@ var X3 = "koyomi-boss",
   rnd = Math.random,
   damp = (i, t, e, n) => i + (t - i) * (1 - Math.exp(-e * n)),
   dampAng = (i, t, e, n) => i + wrapAng(t - i) * (1 - Math.exp(-e * n)),
-  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1 }, rec: {}, all: 0, all0: 0, all2: 0, seen: 0, last: "ushi", wear: "beni", got: {} };
+  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1 }, rec: {}, all: 0, all0: 0, all2: 0, seen: 0, last: "ushi", wear: "beni", charm: "none", got: {} };
 try {
   let i = JSON.parse(localStorage.getItem(X3) || "{}");
   (Object.assign(Save.opt, i.opt),
     Object.assign(Save.rec, i.rec),
     ["all", "six"].forEach((k) => ["", 0, 2].forEach((e) => (Save[k + e] = i[k + e] || 0))),
     WEAR[i.wear] && (Save.wear = i.wear),
+    CHARMS[i.charm] && (Save.charm = i.charm),
     (Save.got = i.got || {}),
     (Save.seen = i.seen || 0),
     i.auto && Date.now() - i.auto[2] < 6e8 && (Save.auto = i.auto),
@@ -33,6 +34,9 @@ var store = () => {
     let w = WEAR[k];
     return w.of ? beaten(w.of) : w.tour ? !!(Save.six || Save.six0 || Save.six2) : !0;
   },
+  /** お守りは、その相手に「地」か「天」で勝つともらえる */
+  charmOpen = (k) => k === "none" || [0, 1, 2].some((e) => (Save.rec[recKey(CHARMS[k].of, e)] || {}).r > 1),
+  charmNow = () => (charmOpen(Save.charm) ? Save.charm : "none"),
   TOURS = {
     all: { name: "三番つづけて", won: "三番とも勝った", again: "はじめから三番", list: () => ORDER },
     six: { name: "全員つづけて", won: "ひとり残らず勝った", again: "はじめから全員", list: () => (locked(HIDDEN) ? EVERY : [...EVERY, HIDDEN]) },
@@ -41,7 +45,7 @@ var store = () => {
   RANKS = ["", "人", "地", "天"],
   /** 勝ちぶり。受けた傷と、食べたおにぎりで決まる */
   rankOf = (f) => {
-    let c = f.stats.dmg + (3 - f.p.heals) * 15;
+    let c = f.stats.dmg + (f.p.healMax - f.p.heals) * 15;
     return c <= 30 ? 3 : c <= 90 ? 2 : 1;
   };
 Input.mouse = Save.opt.mouse;
@@ -288,12 +292,14 @@ function startFight(i, { fast: t = !1, carry: e = null, from: pr = 0, drill: dr 
     pr && ((tour = null), (e = { phase: pr, gauge: 50, drill: dr }));
     ((sel = i), showSet(i));
     let s = BOSSES[i];
-    ((fight = new Fight(s, { seed: ++J3, ease: Save.opt.ease, ...(e || {}) })),
+    ((fight = new Fight(s, { seed: ++J3, ease: Save.opt.ease, charm: charmNow(), ...(e || {}) })),
       ng(),
       _2(),
       Input.clear(),
       document.body.classList.toggle("pr", !!pr),
       UI.tell.classList.remove("on"),
+      (UI.om.textContent = charmNow() === "none" ? "" : "お守り　" + CHARMS[charmNow()].name),
+      UI.om.classList.remove("used"),
       (UI.dr.hidden = !dr),
       dr && drillInfo(),
       pr || record(i).n++,
@@ -375,7 +381,12 @@ function showResult(i) {
     a && (Save[ak] = tour.t);
     // あたらしくひらいたもの
     let news = [];
-    for (let k in WEAR) k !== "beni" && !Save.got[k] && wearOpen(k) && ((Save.got[k] = 1), news.push(`着物「${WEAR[k].name}」がふえた`));
+    let nw = Object.keys(WEAR).filter((k) => k !== "beni" && !Save.got[k] && wearOpen(k) && (Save.got[k] = 1)),
+      no = Object.keys(CHARMS).filter((k) => k !== "none" && !Save.got["o" + k] && charmOpen(k) && (Save.got["o" + k] = 1));
+    nw[0] && news.push(`着物${nw.map((k) => `「${WEAR[k].name}」`).join("")}がふえた`);
+    no[0] && news.push(`お守り${no.map((k) => `「${CHARMS[k].name}」`).join("")}をもらった`);
+    let om = Object.keys(CHARMS).find((k) => CHARMS[k].of === t.id);
+    !practice && !tour && om && !charmOpen(om) && news.push("「地」より上で勝つと、お守りがもらえる");
     let open = !Save.got.door && !leftFor();
     open && ((Save.got.door = 1), news.unshift("水鏡がひらいた。だれかが、こちらを見ている"));
     store();
@@ -418,7 +429,7 @@ var COMMANDS = {
     panel = "wear";
     refreshWear();
     show("title", "wear");
-    focusOn(UI.wear.querySelector(".on"));
+    focusOn(UI.wear.querySelector(".sw .on"));
   },
   put: (i) => {
     let k = i.dataset.n;
@@ -431,7 +442,24 @@ var COMMANDS = {
     store();
     putOn(Hero, k);
     refreshWear();
+    focusOn(UI.wear.querySelector(".sw .on"));
+  },
+  tab: (i) => {
+    wearTab = +i.dataset.n;
+    refreshWear();
     focusOn(UI.wear.querySelector(".on"));
+  },
+  tie: (i) => {
+    let k = i.dataset.n;
+    if (!charmOpen(k)) {
+      uiSfx("back");
+      UI.wear.querySelector(".hint").textContent = `${locked(CHARMS[k].of) ? "かくれた相手" : BOSSES[CHARMS[k].of].name}に「地」か「天」で勝つと、もらえる。`;
+      return;
+    }
+    Save.charm = k;
+    store();
+    refreshWear();
+    focusOn(UI.wear.querySelector(".sw .on"));
   },
   how: () => {
     ((panel = "how"),
@@ -468,7 +496,7 @@ var COMMANDS = {
   slow: () => (slowly(!tempo), uiSfx("page"), focusOn(UI.pause.querySelector("[data-a=slow]"))),
   drill: (i) => startFight(fight.def.id === sel || mode === "title" ? sel : fight.def.id, { fast: !0, from: +i.dataset.p, drill: i.dataset.n }),
   title: () => toTitle(),
-  next: () => startFight(tour.o[tour.i], { carry: { hp: min(100, fight.p.hp + 45), heals: min(3, fight.p.heals + 1), gauge: fight.p.gauge } }),
+  next: () => startFight(tour.o[tour.i], { carry: { hp: min(100, fight.p.hp + 45), heals: min(fight.p.healMax, fight.p.heals + 1), gauge: fight.p.gauge } }),
   other: (i) => startFight(i.dataset.n),
   q: () => {
     ((Save.opt.q = (quality() + 1) % 3), store(), resize(), refreshOpts());
@@ -493,7 +521,19 @@ function refreshPrac() {
     .join("");
   for (let b of UI.prac.querySelectorAll("[data-a=from]")) b.disabled = lk;
 }
+var wearTab = 0;
 function refreshWear() {
+  UI.wear.querySelectorAll(".tabs button").forEach((b, i) => b.classList.toggle("on", i === wearTab));
+  if (wearTab) {
+    UI.wear.querySelector(".sw").innerHTML = Object.entries(CHARMS)
+      .map(([k, c]) => {
+        let o = charmOpen(k);
+        return `<button class="${k === charmNow() ? "on" : ""}${o ? "" : " no"}" data-a="tie" data-n="${k}"><i class="om${k === "none" ? " na" : ""}">${o ? c.ico || "" : ""}</i><span>${o ? c.name : "？"}</span></button>`;
+      })
+      .join("");
+    UI.wear.querySelector(".hint").textContent = CHARMS[charmNow()].t;
+    return;
+  }
   UI.wear.querySelector(".sw").innerHTML = Object.entries(WEAR)
     .map(([k, w]) => {
       let o = wearOpen(k);
@@ -594,6 +634,14 @@ function onEvent(i) {
   F3(i, n);
   let r = (o, a = 0) => [e.x + sin(e.dir) * o + cos(e.dir) * a, e.z + cos(e.dir) * o - sin(e.dir) * a];
   switch (i.type) {
+    case "migawari":
+      UI.om.classList.add("used");
+      fx.kick(0.7);
+      whiteOut = 0.3;
+      fx.ring(t.x, t.z, "#ffe08a", 4, 0.5);
+      fx.burst(22, { y: 1.1 }, (o, a) => ({ x: t.x, z: t.z, vx: sin(a) * (2 + rnd() * 5), vy: 2 + rnd() * 5, vz: cos(a) * (2 + rnd() * 5), g: 7, dr: 1.6, r0: 0.2, r1: 0.08, life: 0.9, k: 11, vr: 5, c: rnd() < 0.5 ? "#ffe08a" : "#ff6a5a" }));
+      tell("お守りが、身代わりに割れた", 3);
+      break;
     case "drill":
       drillInfo();
       UI.dr.classList.remove("ok", "ng");

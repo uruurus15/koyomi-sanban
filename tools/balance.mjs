@@ -1,11 +1,11 @@
 // 画面なしで戦いを回し、勝率・時間・技ごとの被害を調べる。
-//   node tools/balance.mjs [boss|all] [回数] [つよさ 0=やさしい 1=ふつう 2=きびしい]
+//   node tools/balance.mjs [boss|all] [回数] [つよさ 0=やさしい 1=ふつう 2=きびしい] [お守り]
 import { readFileSync, readdirSync } from "node:fs";
 const dir = new URL("../src/game/", import.meta.url).pathname;
 const src = readdirSync(dir).filter((f) => /^0/.test(f)).sort().map((f) => readFileSync(dir + f, "utf8")).join("\n");
 const G = new Function(src + "\nreturn { Fight, BOSSES, ORDER, inHazard, DODGE };")();
 const { Fight, BOSSES, inHazard } = G;
-const [who = "all", N = 200, ease = 1] = process.argv.slice(2);
+const [who = "all", N = 200, ease = 1, charm = ""] = process.argv.slice(2);
 
 const rng = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 4294967296);
 /** miss: 予告を見落とす率 / lead: よけ始めの平均(当たる何フレーム前か) / jit: そのぶれ / greed: 予告中も殴り続ける度合い */
@@ -91,7 +91,7 @@ for (const id of who === "all" ? Object.keys(BOSSES) : [who]) {
   for (const [nm, sk] of Object.entries(SKILL)) {
     let win = 0; const T = [], D = [], left = [], by = {}, use = {}, ph = [0, 0, 0, 0];
     for (let s = 1; s <= +N; s++) {
-      const f = new Fight(BOSSES[id], { seed: s * 7919, ease: +ease }), b = bot(sk, rng(s * 31 + 5));
+      const f = new Fight(BOSSES[id], { seed: s * 7919, ease: +ease, charm }), b = bot(sk, rng(s * 31 + 5));
       while (!f.over && f.f < 60 * 420) {
         f.step(b(f));
         for (const e of f.ev) {

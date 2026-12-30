@@ -51,8 +51,9 @@ var COMBO = {
   HS = 270,
   Ld = 100,
   Fight = class {
-    constructor(t, { seed: e = 1, hp: n = 100, heals: s = 3, gauge: r = 0, phase: o = 1, ease: lv = 1, drill: dr = "" } = {}) {
+    constructor(t, { seed: e = 1, hp: n = 100, heals: s, gauge: r = 0, phase: o = 1, ease: lv = 1, drill: dr = "", charm: ch = "" } = {}) {
       ((this.def = t),
+        (this.c = CHARMS[ch] || CHARMS.none),
         /* ひとつの技だけをくり返す練習。n: 出た数 / ok: 傷を受けずにすんだ数 / run: つづけて */
         (this.drill = dr && t.moves[dr] ? { id: dr, n: 0, ok: 0, run: 0, best: 0, on: 0, hit: 0 } : null),
         /* つよさ: 0 やさしい・1 ふつう・2 きびしい。受ける傷と、相手の休む間だけが変わる */
@@ -81,7 +82,8 @@ var COMBO = {
           hold: 0,
           chg: 0,
           gauge: r,
-          heals: s,
+          heals: s ?? 3 + (this.c.heals || 0),
+          healMax: 3 + (this.c.heals || 0),
           cd: 0,
           dodges: 2,
           dcd: 0,
@@ -261,7 +263,7 @@ var COMBO = {
       }
       switch ((t.hold || (e.hold = 0), e.st)) {
         case "idle":
-          (a > 0.1 && ((u = s * 6), (l = r * 6), (e.dir = turn(e.dir, atan2(s, r), 0.3)), (e.move = a)),
+          (a > 0.1 && ((u = s * 6 * (this.c.speed || 1)), (l = r * 6 * (this.c.speed || 1)), (e.dir = turn(e.dir, atan2(s, r), 0.3)), (e.move = a)),
             t.hold && e.hold && (this.set("charge"), (e.chg = 0)));
           break;
         case "charge":
@@ -269,7 +271,7 @@ var COMBO = {
             (l = r * 3.1),
             (e.move = a * 0.5),
             (e.dir = turn(e.dir, this.aimDir(), 0.25)),
-            e.chg++,
+            (e.chg += this.c.chg || 1),
             (e.chg === CHARGE[0] || e.chg === CHARGE[1]) && this.emit("charged", { lv: e.chg === CHARGE[0] ? 1 : 2 }),
             t.hold || (e.chg >= CHARGE[0] ? ((e.lv = e.chg >= CHARGE[1] ? 2 : 1), this.set("shoot")) : this.set("idle"), (e.chg = 0)));
           break;
@@ -417,14 +419,17 @@ var COMBO = {
     gain(t) {
       let e = this.p,
         n = e.gauge;
-      ((e.gauge = min(Ld, e.gauge + t)), n < Ld && e.gauge >= Ld && this.emit("full"));
+      ((e.gauge = min(Ld, e.gauge + t * (this.c.gauge || 1))), n < Ld && e.gauge >= Ld && this.emit("full"));
     }
     hurt(t, e, n = 3) {
       let s = this.b,
         r = this.p;
       if (s.st === "break" || s.st === "dead" || this.over || s.vis < 0.5 || s.gone) return (this.emit("immune"), 0);
       let o = !1;
-      (r.back > 0 && e !== "tail" && ((t *= 1.5), (o = !0), (r.back = 0)), s.st === "down" && (t *= 1.4), (t = Math.round(t)));
+      (r.back > 0 && e !== "tail" && ((t *= this.c.back || 1.5), (o = !0), (r.back = 0)),
+        s.st === "down" && (t *= 1.4),
+        (t *= (this.c.dmg || 1) * (e === "fire" ? this.c.fire || 1 : e === "a4" && this.c.a4 ? this.c.a4 : e[0] === "a" ? this.c.staff || 1 : 1)),
+        (t = Math.round(t)));
       let a = s.phase < 3 ? this.def.hp * (1 - s.phase / 3) : 0;
       ((s.hp = max(this.drill ? a + 1 : a, s.hp - t)), (this.stats.dealt += t), this.stats.hits++, e !== "tail" && this.gain(e === "fire" ? 4 : e === "thrust" ? 8 : 4.6));
       let u = e === "a4" || e === "thrust" || o || t > 60,
@@ -468,13 +473,19 @@ var COMBO = {
       if (n.st === "dodge" && n.t >= DODGE.i0 && n.t <= DODGE.i1)
         return (
           !n.just &&
-            n.t <= DODGE.just &&
+            n.t <= DODGE.just + (this.c.just || 0) &&
             ((n.just = !0), (this.slow = 44), (n.inv = 58), (n.back = 100), (n.dodges = 2), this.gain(15), this.stats.just++, this.emit("just")),
           !1
         );
       if (n.inv > 0) return !1;
-      ((t = Math.round(t * this.hard)), (n.hp = max(this.drill ? 1 : 0, n.hp - t)), (this.stats.dmg += t));
+      ((t = Math.round(t * this.hard * (this.c.hurt || 1))), (n.hp = max(this.drill ? 1 : 0, n.hp - t)), (this.stats.dmg += t));
       this.drill && (this.drill.hit = 1);
+      if (n.hp <= 0 && this.c.save && !n.saved) {
+        n.saved = 1;
+        n.hp = 40;
+        n.inv = 120;
+        this.emit("migawari");
+      }
       this.by = this.b.st === "break" ? "roar" : (e.mv && e.mv.id) || this.b.last;
       let s = e.push ?? atan2(n.x - e.x, n.z - e.z),
         r = e.kb ?? 6;
@@ -482,7 +493,7 @@ var COMBO = {
       let o = t >= 28;
       return (
         this.set(o ? "down" : "hurt"),
-        (n.inv = o ? 96 : 54),
+        (n.inv = max(n.inv, o ? 96 : 54)),
         (n.buf = ""),
         this.emit("ouch", { d: t, big: o }),
         (this.stop = o ? 7 : 4),
@@ -632,7 +643,7 @@ var COMBO = {
       this.score();
       t.hp = this.def.hp * (1 - (t.phase - 1) / 3);
       this.p.hp = this.p.hpMax;
-      this.p.heals = 3;
+      this.p.heals = this.p.healMax;
       this.shots = this.shots.filter((s) => s.own);
       this.haz = [];
       d.on = 1;
