@@ -2,7 +2,7 @@ var X3 = "koyomi-boss",
   rnd = Math.random,
   damp = (i, t, e, n) => i + (t - i) * (1 - Math.exp(-e * n)),
   dampAng = (i, t, e, n) => i + wrapAng(t - i) * (1 - Math.exp(-e * n)),
-  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, day: { n: 0, b: 0, L: {} }, seen: 0, last: "ushi", wear: "beni", charm: "none", ok: "kyubi", got: {} };
+  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, day: { n: 0, b: 0, L: {} }, seen: 0, last: "ushi", wear: "beni", charm: "none", ok: "kyubi", got: {}, teg: {}, okw: {} };
 try {
   let i = JSON.parse(localStorage.getItem(X3) || "{}");
   (Object.assign(Save.opt, i.opt),
@@ -12,6 +12,8 @@ try {
     CHARMS[i.charm] && (Save.charm = i.charm),
     OKUGI[i.ok] && (Save.ok = i.ok),
     (Save.got = i.got || {}),
+    (Save.teg = i.teg || {}),
+    (Save.okw = i.okw || {}),
     (Save.seen = i.seen || 0),
     i.day && i.day.L && (Save.day = { n: i.day.n || 0, b: i.day.b || 0, L: i.day.L }),
     i.auto && Date.now() - i.auto[2] < 6e8 && (Save.auto = i.auto),
@@ -37,9 +39,10 @@ var store = () => {
   leftFor = () => EVERY.filter((i) => !beaten(i)).length,
   // いちど開いたとびらは、相手がふえても閉じない
   locked = (i) => i === HIDDEN && !(Save.got.door || beaten(HIDDEN)) && leftFor() > 0,
+  tegaN = () => Object.keys(TEGARA).filter((k) => Save.teg[k]).length,
   wearOpen = (k) => {
     let w = WEAR[k];
-    return w.day ? Save.day.n >= w.day : w.way ? max(Save.michi, Save.michi0, Save.michi2) >= w.way : w.of ? beaten(w.of) : w.tour ? !!(Save.six || Save.six0 || Save.six2) : !0;
+    return w.feat ? tegaN() >= w.feat : w.day ? Save.day.n >= w.day : w.way ? max(Save.michi, Save.michi0, Save.michi2) >= w.way : w.of ? beaten(w.of) : w.tour ? !!(Save.six || Save.six0 || Save.six2) : !0;
   },
   /** お守りは、その相手に「地」か「天」で勝つともらえる */
   charmOpen = (k) => k === "none" || [0, 1, 2].some((e) => (Save.rec[recKey(CHARMS[k].of, e)] || {}).r > 1),
@@ -467,6 +470,28 @@ function setPaused(i) {
       i && focusOn(UI.pause.querySelector(".main")),
       uiSfx(i ? "page" : "back")));
 }
+/** 勝ちを手柄帳とつきあわせ、あたらしい判を押す。出す札の文を返す */
+function tegaCheck() {
+  if (practice || fight.drill || fight.over !== "win") return "";
+  Save.okw[fight.ok] = 1;
+  let any = (f) => Object.keys(BOSSES).filter(f).length,
+    w = {
+      oks: Object.keys(Save.okw).length,
+      ten: any((b) => [0, 1, 2].some((e) => (Save.rec[recKey(b, e)] || {}).r > 2)),
+      hard: any((b) => (Save.rec[recKey(b, 2)] || {}).w > 0),
+      michi: max(Save.michi, Save.michi0, Save.michi2, isMichi() ? tour.i : 0),
+      day: Save.day.n,
+    },
+    had = tegaN(),
+    L = Object.keys(TEGARA).filter((k) => !Save.teg[k] && (!TEGARA[k].of || TEGARA[k].of === fight.def.id) && TEGARA[k].ok(fight, w));
+  if (!L.length) return "";
+  for (let k of L) Save.teg[k] = 1;
+  let nw = Object.keys(WEAR).filter((k) => WEAR[k].feat && !Save.got[k] && wearOpen(k) && (Save.got[k] = 1)),
+    nx = Object.values(WEAR).find((q) => q.feat > tegaN());
+  store();
+  L.forEach((k, i) => setTimeout(() => sfx("pon", 0.6, 1 + i * 0.06), 500 + i * 160));
+  return `<div class="tgn">${L.slice(0, 5).map((k, i) => `<span><i class="han on" style="animation-delay:${0.45 + i * 0.16}s">${TEGARA[k].s}</i>${TEGARA[k].name}</span>`).join("")}${L.length > 5 ? `<span>ほか${L.length - 5}</span>` : ""}</div>${nw[0] ? `<p class="news">着物「${WEAR[nw[0]].name}」がふえた</p>` : nx && Math.floor(had / 5) < Math.floor(tegaN() / 5) ? `<p class="news">手柄 ${tegaN()}。あと${nx.feat - tegaN()}で、着物がふえる</p>` : ""}`;
+}
 function showResult(i) {
   let t = BOSSES[fight.def.id],
     e = fight.f / 60,
@@ -507,6 +532,10 @@ function showResult(i) {
       a1 = practice || tour ? 0 : ((n.l = (n.l || 0) + 1), store(), aidOf(t.id)),
       dk = tour ? "" : (MOVES[t.id][fight.by] ? fight.by : fight.by === "kaeshi" ? "kagami" : "");
     s = `<div class="big">たおれた</div>${tip ? `<p class="tip"><b>つぎは</b>${tip}</p>` : ""}<dl><dt>相手の残り</dt><dd>${Math.max(1, Math.round((fight.b.hp / fight.b.hpMax) * 100))}%</dd><dt>戦った時間</dt><dd>${fmtTime(e)}</dd></dl>${a1 > a0 ? `<p class="news">狐の加護が、${a0 ? "すこし強くなった" : "ついた"}。受ける傷が${Math.round(a1 * AID * 100)}%へる</p>` : ""}<div class="row"><button class="btn main" data-a="retry">${tour ? TOURS[tour.k].again : "もう一度"}</button>${!tour && ph > 1 && !practice ? `<button class="btn" data-a="from" data-n="${ph}">${["", "一", "二", "三"][ph]}の段を練習</button>` : ""}${practice ? `<button class="btn" data-a="go">はじめから挑む</button>` : ""}${dk ? `<button class="btn" data-a="drill" data-n="${dk}" data-p="${ph}">「${MOVES[t.id][dk]}」だけ練習</button>` : ""}<button class="btn" data-a="title">相手をえらぶ</button></div>`;
+  }
+  if (i) {
+    let g = tegaCheck();
+    g && (s = s.replace(/<div class="row">|<p class="pk">お札/, (m) => g + m));
   }
   ((UI.res.innerHTML = s),
     show("won"),
@@ -577,11 +606,34 @@ var COMMANDS = {
     show("title", "wear");
     focusOn(UI.wear.querySelector(".sw .on"));
   },
+  tgx: () => {},
+  snap: () => snapOpen(),
+  snapgo: (i) => snapSave(i),
+  snapat: () => ((snapAt.at = snap.at = (snap.at + 1) % 3), (snap.d = 1), (snap.yaw = Cam0Yaw() + SNAP_YAW[snap.at]), (snap.pit = 0.16), snapRefresh()),
+  snapfr: () => ((snapAt.fr = snap.fr = (snap.fr + 1) % 3), snapRefresh()),
+  tega: () => {
+    panel = "tega";
+    let n = tegaN(),
+      nx = Object.values(WEAR).find((q) => q.feat > n),
+      cell = (k) => {
+        let q = TEGARA[k],
+          on = Save.teg[k],
+          lk = q.of && locked(q.of);
+        return `<button data-a="tgx" class="tg${on ? " on" : ""}"><i class="han">${lk ? "？" : q.s}</i><p><b>${lk ? "？？？" : q.name}</b>${lk ? "水鏡が、まだひらいていない。" : (q.of ? BOSSES[q.of].name + "。" : "") + q.t}</p></button>`;
+      },
+      K = Object.keys(TEGARA);
+    UI.tega.querySelector("h3 small").textContent = `${n}／${TEGARA_N}`;
+    UI.tega.querySelector(".hint").textContent = nx ? `勝ちかたの目あて。あと${nx.feat - n}で、着物がふえる。` : "すべての判がそろった。みごと。";
+    UI.tega.querySelector(".tgl").innerHTML = `<h4>腕だめし</h4>${K.filter((k) => !TEGARA[k].of).map(cell).join("")}<h4>相手ごと</h4>${K.filter((k) => TEGARA[k].of).map(cell).join("")}`;
+    show("title", "tega");
+    focusOn(UI.tega.querySelector(".tg"));
+    UI.tega.querySelector(".pan").scrollTop = 0;
+  },
   put: (i) => {
     let k = i.dataset.n;
     if (!wearOpen(k)) {
       uiSfx("back");
-      UI.wear.querySelector(".hint").textContent = WEAR[k].day ? `「今日の一番」に${WEAR[k].day}日勝つと、ひらく。` : WEAR[k].way ? `「百鬼の道」で${WEAR[k].way}体しずめると、ひらく。` : WEAR[k].tour ? "「全員つづけて」を勝ちぬくと、ひらく。" : `${locked(WEAR[k].of) ? "かくれた相手" : BOSSES[WEAR[k].of].name}に勝つと、ひらく。`;
+      UI.wear.querySelector(".hint").textContent = WEAR[k].feat ? `「手柄帳」の判が${WEAR[k].feat}そろうと、ひらく。` : WEAR[k].day ? `「今日の一番」に${WEAR[k].day}日勝つと、ひらく。` : WEAR[k].way ? `「百鬼の道」で${WEAR[k].way}体しずめると、ひらく。` : WEAR[k].tour ? "「全員つづけて」を勝ちぬくと、ひらく。" : `${locked(WEAR[k].of) ? "かくれた相手" : BOSSES[WEAR[k].of].name}に勝つと、ひらく。`;
       return;
     }
     Save.wear = k;
@@ -671,6 +723,7 @@ var COMMANDS = {
   },
   close: () => {
     if (view) return closeView();
+    snap && snapClose();
     ((Input.grab = null), (panel = ""),
       paused ? (show("hud", "pause"), focusOn(UI.pause.querySelector(".main"))) : (show("title"), focusOn(UI.title.querySelector(".go"))));
   },
@@ -2163,7 +2216,8 @@ function updateCamera(i, t) {
   let o = lerp(prev.px, e.x, t),
     a = lerp(prev.pz, e.z, t),
     u = 8;
-  if (view) viewCam(i);
+  if (snap) snapCam(i);
+  else if (view) viewCam(i);
   else if (mode === "title") {
     let c = sin(clock * 0.13) * (r ? 0.05 : 0.09),
       h = 3.8;

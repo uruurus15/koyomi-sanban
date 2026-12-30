@@ -17,6 +17,9 @@ var WEAR = {
     byakko: { name: "白狐", tour: 1, hair: [36, 0.3, 1], c: ["#e8344a", "#ffffff", "#fff0dc"] },
     hiyori: { name: "日和", day: 7, red: [203, 0.72, 1.42], white: [48, 0.72, 1], c: ["#6cb8f0", "#fff0b0", "#f0802c"] },
     kinran: { name: "金襴", way: 8, red: [352, 0.95, 0.62], white: [44, 0.86, 0.9], c: ["#a01c34", "#f4c04c", "#f0802c"] },
+    sumi: { name: "墨染", feat: 10, red: [262, 0.13, 0.36], c: ["#3a3446", "#ffffff", "#f0802c"] },
+    tama: { name: "玉虫", feat: 20, red: [168, 0.95, 0.66], white: [288, 0.42, 0.62], c: ["#0c8c78", "#a058b8", "#f0802c"] },
+    hago: { name: "羽衣", feat: 30, red: [44, 0.72, 1.5], hair: [36, 0.3, 1], c: ["#f4d88c", "#ffffff", "#fff0dc"] },
     kage: { name: "影", of: "kage", all: 1, c: ["#4038a8", "#28243c", "#c8c4e0"] },
   },
   wearFn = (w) => (r, g, b) => {

@@ -1,6 +1,7 @@
 var { sin: sin, cos: cos, abs: abs, min: min, max: max, hypot: hypot, atan2: atan2, PI: PI, sqrt: sqrt } = Math,
   dx = PI * 2,
   wrapAng = (i) => ((i = (i + PI) % dx), (i < 0 ? i + dx : i) - PI),
+  bump1 = (o, k) => (o[k] = (o[k] || 0) + 1),
   clampN = (i, t, e) => (i < t ? t : i > e ? e : i),
   turn = (i, t, e) => i + clampN(wrapAng(t - i), -e, e),
   BS = (i) => {
@@ -75,7 +76,7 @@ var COMBO = {
         (this.toki = this.wake = 0),
         (this.wq = []),
         (this.stop = 0),
-        (this.stats = { dmg: 0, just: 0, hits: 0, dealt: 0 }),
+        (this.stats = { dmg: 0, just: 0, hits: 0, dealt: 0, ev: {}, jm: {}, hm: {}, mv: {}, last: "" }),
         (this.p = {
           x: 0,
           z: -7,
@@ -131,6 +132,7 @@ var COMBO = {
         t.init && t.init(this, this.b));
     }
     emit(t, e = {}) {
+      bump1(this.stats.ev, t);
       this.ev.push({ type: t, ...e });
     }
     dist() {
@@ -454,7 +456,7 @@ var COMBO = {
       n *= this.c.poise || 1;
       e === "a4" && this.c.suck && (r.hp = min(r.hpMax, r.hp + this.c.suck));
       let a = s.phase < 3 ? this.def.hp * (1 - s.phase / 3) : 0;
-      ((s.hp = max(this.drill ? a + 1 : a, s.hp - t)), (this.stats.dealt += t), this.stats.hits++, e !== "tail" && this.gain(e === "fire" ? 4 : e === "thrust" ? 8 : 4.6));
+      ((s.hp = max(this.drill ? a + 1 : a, s.hp - t)), (this.stats.dealt += t), this.stats.hits++, (this.stats.last = e), e[0] === "a" && bump1(this.stats.ev, "hita"), e !== "tail" && this.gain(e === "fire" ? 4 : e === "thrust" ? 8 : 4.6));
       let u = e === "a4" || e === "thrust" || o || t > 60,
         l = this.reach(4, PI) || s;
       return (
@@ -497,7 +499,7 @@ var COMBO = {
         return (
           !n.just &&
             n.t <= DODGE.just + (this.c.just || 0) &&
-            ((n.just = !0), (this.slow = 44), (n.inv = 58), (n.back = 100), (n.dodges = 2 + (this.c.dod || 0)), this.gain(15), this.stats.just++, this.emit("just"), this.c.hiwa && this.hiwa()),
+            ((n.just = !0), (this.slow = 44), (n.inv = 58), (n.back = 100), (n.dodges = 2 + (this.c.dod || 0)), this.gain(15), this.stats.just++, bump1(this.stats.jm, (e.mv && e.mv.id) || this.b.last), this.emit("just"), this.c.hiwa && this.hiwa()),
           !1
         );
       if (n.inv > 0) return !1;
@@ -510,6 +512,7 @@ var COMBO = {
         this.emit("migawari");
       }
       this.by = this.b.st === "break" ? "roar" : (e.mv && e.mv.id) || this.b.last;
+      bump1(this.stats.hm, this.by);
       let s = e.push ?? atan2(n.x - e.x, n.z - e.z),
         r = e.kb ?? 6;
       ((n.kx = sin(s) * r), (n.kz = cos(s) * r), (n.chg = 0), (n.hold = 0), (n.dir = s + PI));
@@ -648,6 +651,7 @@ var COMBO = {
         s = { ...this.def.moves[t].make(this, e), id: t, i: 0 };
       return (
         s.ev.sort((r, o) => r[0] - o[0]),
+        bump1(this.stats.mv, t),
         (e.mv = s),
         (e.st = "move"),
         (e.t = 0),

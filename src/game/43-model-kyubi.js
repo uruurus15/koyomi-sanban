@@ -210,6 +210,57 @@ var KY_REST = {
           kyStyle("gold", k % 3 ? T.gold : T.goldD, { out: () => [0, 1, 0], n: 7, m: 7, lw: -0.85, w: (a, v) => v * v * 0.4 }),
         );
       }
+      // 脇腹の毛なみ。火の隈取りの上と下をなでるように流れる
+      for (let s of [-1, 1])
+        for (let [a0, n1, z0, dz, tx] of [
+          [0.62, 9, 0.72, 0.2, 0],
+          [2.02, 8, 0.6, 0.2, 1],
+        ])
+          for (let k = 0; k < n1; k++) {
+            let z = z0 - k * dz + (r() - 0.5) * 0.06,
+              a = a0 + (r() - 0.5) * 0.22 + (tx ? 0 : (k % 2) * 0.2),
+              at = (z, o) => {
+                let [, y, w, up, dn] = sampleRow(KY_TRUNK, findRow(KY_TRUNK, z));
+                return [s * sin(a) * w * o, y + cos(a) * (cos(a) > 0 ? up : dn) * o, z];
+              },
+              l = 0.38 + r() * 0.16,
+              e = at(z - l, 1.13);
+            e[1] -= 0.06 + tx * 0.08;
+            u.clump(
+              [at(z + 0.06, 0.95), at(z - l * 0.4, 1.09), e],
+              [
+                [0.06, 0.03],
+                [0.12, 0.05],
+                [0, 0],
+              ],
+              kyStyle(tx ? "white" : "gold", tx ? (k % 3 ? T.white : T.whiteD) : k % 3 ? T.gold : T.goldD, { out: () => [s * sin(a), cos(a), 0], n: 7, m: 7, lw: -0.85, w: (_, v) => v * v * 0.4 }),
+            );
+          }
+      // 肩と腰のふくらみのふちに、毛のかさなり
+      for (let s of [-1, 1])
+        for (let [cz, cy, R, H, n1] of [
+          [0.86, -0.02, 0.46, 0.5, 8],
+          [-0.93, -0.06, 0.52, 0.55, 9],
+        ])
+          for (let k = 0; k < n1; k++) {
+            let a = 0.55 + (k / (n1 - 1)) * 2.5,
+              l = 0.3 + r() * 0.12,
+              dz = -sin(a),
+              dy = cos(a);
+            u.clump(
+              [
+                [s * 0.55, cy + dy * H * 0.72, cz + dz * R * 0.72],
+                [s * 0.62, cy + dy * H * 0.98 - 0.04, cz + dz * R * 1.02 - 0.05],
+                [s * 0.52, cy + dy * H * 1.08 - l * 0.55, cz + dz * R * 1.12 - l * 0.7],
+              ],
+              [
+                [0.07, 0.03],
+                [0.14, 0.06],
+                [0, 0],
+              ],
+              kyStyle("gold", k % 3 === 1 ? T.goldD : T.gold, { out: () => [s, 0.1, 0], n: 7, m: 7, lw: -0.85, w: (_, v) => v * v * 0.35 }),
+            );
+          }
       // 腹と胸の白い毛
       for (let k = 0; k < 22; k++) {
         let z = 1.15 - (k >> 1) * 0.2 - r() * 0.08,
@@ -316,22 +367,22 @@ var KY_REST = {
       let o = new Builder(kyStyle("red", T.red)),
         ring = (k, dy) => {
           let a = k * TAU;
-          return [sin(a) * 0.6, 0.36 + dy - cos(a) * 0.4, 0.26 + cos(a) * 0.62];
+          return [sin(a) * 0.72, 0.34 + dy - cos(a) * 0.44, 0.26 + cos(a) * (cos(a) > 0 ? 0.79 : 0.68)];
         };
-      for (let j of [-0.035, 0.035])
+      for (let j of [-0.045, 0.045])
         o.surf(
           40,
           8,
           (k, v) => {
             let a = v * TAU,
               p = ring(k, j),
-              w = 0.045 + 0.012 * sin(k * TAU * 14 + j * 90);
+              w = 0.056 + 0.015 * sin(k * TAU * 14 + j * 90);
             return [p[0] * (1 + cos(a) * w * 1.6), p[1] + sin(a) * w, p[2] + cos(k * TAU) * cos(a) * w];
           },
           kyStyle("red", j < 0 ? T.red : T.redD, { lw: 0.7 }),
         );
       addMesh(o, this.M.neck, n);
-      let m = (this.pend = node(n, 0, -0.03, 0.93)),
+      let m = (this.pend = node(n, 0, -0.09, 1.09)),
         e = new Builder(kyStyle("metal", T.goldM));
       e.surf(
         28,
@@ -495,6 +546,56 @@ var KY_REST = {
           kyStyle("gold", k % 3 === 1 ? T.goldD : T.gold, { out: (q) => [q[0], q[1], 0.1], n: 7, m: 7, lw: -0.85, w: (_, v) => v * v * 0.35 }),
         );
       }
+      // 後ろ頭から頬のうしろへ、かさなる毛
+      for (let row = 0; row < 3; row++)
+        for (let s of [-1, 1])
+          for (let k = 0; k < 5; k++) {
+            let a = 1.2 + k * 0.4 + row * 0.12,
+              z = [0.02, -0.16, -0.32][row],
+              q = [1, 0.96, 0.8][row],
+              l = 0.42 + r() * 0.16,
+              x = (o) => s * sin(a) * 0.43 * q * o,
+              y = (o) => 0.06 + cos(a) * 0.31 * q * o;
+            p.clump(
+              [
+                [x(0.93), y(0.93), z],
+                [x(1.16), y(1.16), z - l * 0.4],
+                [x(1.12), y(1.12) - 0.07, z - l],
+              ],
+              [
+                [0.08, 0.04],
+                [0.15, 0.07],
+                [0, 0],
+              ],
+              kyStyle(a < 1.75 ? "gold" : "white", a < 1.75 ? (k + row) % 3 === 1 ? T.goldD : T.gold : (k + row) % 3 === 1 ? T.whiteD : T.white, { out: () => [s * sin(a), cos(a), 0.1], n: 7, m: 7, lw: -0.85, w: (_, v) => v * v * 0.35 }),
+            );
+          }
+      // うなじ。頭の骨のうしろを、まるくつつむ
+      for (let [n1, q, z, off] of [
+        [13, 0.36, -0.38, 0],
+        [9, 0.2, -0.46, 0.5],
+        [5, 0.06, -0.5, 0],
+      ])
+        for (let k = 0; k < n1; k++) {
+          let a = ((k + off) / n1) * TAU,
+            x = sin(a) * q,
+            y = 0.07 + cos(a) * q * 0.82,
+            gd = cos(a) > -0.35,
+            l = 0.34 + r() * 0.14;
+          p.clump(
+            [
+              [x * 0.8, y, z + 0.08],
+              [x * 1.25, y + cos(a) * 0.06 - 0.02, z - l * 0.4],
+              [x * 1.3, y - 0.16 - q * 0.2, z - l],
+            ],
+            [
+              [0.08, 0.05],
+              [0.14, 0.08],
+              [0, 0],
+            ],
+            kyStyle(gd ? "gold" : "white", gd ? (k % 3 === 1 ? T.goldD : T.gold) : T.white, { out: () => [sin(a), cos(a), -0.6], n: 7, m: 7, lw: -0.85, w: (_, v) => v * v * 0.35 }),
+          );
+        }
       addMesh(p, this.M.head, h);
       let j = (this.jaw = node(h, 0, -0.135, 0.1)),
         g = new Builder(kyStyle("white", T.jaw));
@@ -627,19 +728,37 @@ var KY_REST = {
           b = new Builder(kyStyle("gold", T.leg));
         b.tube(
           [
-            [0, 0.2, 0],
-            [0, -0.3, 0.02],
+            [0, 0.34, 0],
+            [0, 0.24, 0],
+            [0, 0, 0.01],
+            [0, -0.32, 0.03],
+            [0, -0.62, 0.02],
             [0, -0.8, 0],
           ],
           [
-            [0.27, 0.4],
-            [0.24, 0.34],
+            [0.06, 0.1],
+            [0.2, 0.3],
+            [0.28, 0.43],
+            [0.25, 0.37],
+            [0.17, 0.22],
             [0.14, 0.17],
           ],
           { n: 10, m: 18, uv: (a, v) => [0.5, v * 0.4] },
         );
         b.ball(0, -0.8, 0, 0.15, 0.15, 0.18, { n: 8, m: 14, uv: () => [0.5, 0.4] });
         fur(b, 6, -0.35, 0.24, 0.5, T.goldD);
+        for (let row = 0; row < 2; row++)
+          for (let k = 0; k < 4; k++) {
+            let z = 0.24 - k * 0.17 - row * 0.05,
+              y = 0.02 - row * 0.34 - abs(k - 1.5) * 0.04,
+              l = 0.36 + r() * 0.1,
+              x = [0.27, 0.23][row] * Math.sqrt(max(0.1, 1 - (z / 0.46) ** 2));
+            b.clump(
+              [[s * x * 0.94, y, z], [s * (x + 0.075), y - l * 0.45, z - 0.05], [s * (x + 0.03), y - l, z - 0.13]],
+              [[0.06, 0.03], [0.12, 0.05], [0, 0]],
+              kyStyle("gold", (k + row) % 3 === 1 ? T.goldD : T.gold, { out: () => [s, 0.1, 0], n: 7, m: 7, lw: -0.85, w: (_, v) => v * v * 0.35 }),
+            );
+          }
         addMesh(b, this.M.limb, u);
         let c = new Builder(kyStyle("gold", T.leg));
         c.tube(

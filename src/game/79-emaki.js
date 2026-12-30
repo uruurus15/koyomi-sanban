@@ -58,7 +58,7 @@ function refreshView() {
     B = BOSSES[id],
     q = record(id),
     E = UI.emaki;
-  E.querySelector(".en").innerHTML = `<h2><small>${B.title}</small>${B.name}</h2><p>${mv ? `<b>${MOVES[id][mv]}</b>${TIPS[id][mv] || ""}` : LORE[id]}</p>${mv ? "" : `<div class="rec">${q.w ? `勝った回数 ${q.w}　いちばん早い勝ち ${fmtTime(q.t)}` : q.n ? `挑んだ回数 ${q.n}` : "まだ戦っていない"}</div>`}`;
+  E.querySelector(".en").innerHTML = `<h2><small>${B.title}</small>${B.name}</h2><p>${mv ? `<b>${MOVES[id][mv]}</b>${TIPS[id][mv] || ""}` : LORE[id]}</p>${mv ? "" : `<div class="tg vt${Save.teg[id] ? " on" : ""}"><i class="han">${TEGARA[id].s}</i><p><b>${TEGARA[id].name}</b>${TEGARA[id].t}</p></div>` + `<div class="rec">${q.w ? `勝った回数 ${q.w}　いちばん早い勝ち ${fmtTime(q.t)}` : q.n ? `挑んだ回数 ${q.n}` : "まだ戦っていない"}</div>`}`;
   E.querySelector(".es").innerHTML =
     ["一の段", "二の段", "三の段"].map((n, i) => `<button data-a="vph" data-n="${i + 1}"${ph === i + 1 ? ' class="on"' : ""}>${n}</button>`).join("") + `<button data-a="vslow"${tempo ? ' class="on"' : ""}>ゆっくり</button>`;
   E.querySelector(".em").innerHTML =
