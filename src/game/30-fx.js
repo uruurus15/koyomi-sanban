@@ -1030,7 +1030,7 @@ var Hm = class {
     add(t, e, n, s, r) {
       let o = this.pool[this.i];
       ((this.i = (this.i + 1) % this.pool.length),
-        (o.x = t + (Rt() - 0.5) * 1.2),
+        (o.x = t + ((this.i % 3) - 1) * 0.75 + (Rt() - 0.5) * 0.4),
         (o.y = e + 0.7 + Rt() * 0.6),
         (o.z = n),
         (o.t = 0),

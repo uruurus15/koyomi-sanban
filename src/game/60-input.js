@@ -91,8 +91,18 @@ addEventListener("keyup", (i) => {
 addEventListener("blur", () => {
   Input2.clear();
 });
-var MOUSE = { 0: "attack", 1: "thrust", 2: "dodge" },
-  VIB = { on: 1 };
+var VIB = { on: 1 },
+  mouseDown = 0,
+  /** マウスのボタンの押し下げを、しるしの差で見る(左を押したままの右も、これで取れる) */
+  mouseSync = (now) => {
+    for (let [bit, act] of [
+      [1, "attack"],
+      [2, "dodge"],
+      [4, "thrust"],
+    ])
+      (now ^ mouseDown) & bit && (now & bit ? Input2.press(act) : Input2.lift(act));
+    mouseDown = now;
+  };
 function bindCanvas(i, t, e) {
   let n = null,
     s = new Map();
@@ -103,7 +113,7 @@ function bindCanvas(i, t, e) {
         (i.setPointerCapture(o.pointerId),
         o.preventDefault(),
         o.pointerType === "mouse" && Input2.mouse
-          ? (Input2.setMode("key"), Input2.press(MOUSE[o.button] || "attack"))
+          ? (Input2.setMode("key"), mouseSync(o.buttons))
           : o.pointerType === "touch" && !n && o.clientX < innerWidth * 0.46 && o.clientY > innerHeight * 0.28
           ? ((n = { id: o.pointerId, x: o.clientX, y: o.clientY }),
             (t.style.left = o.clientX + "px"),
@@ -112,6 +122,10 @@ function bindCanvas(i, t, e) {
           : s.set(o.pointerId, [o.clientX, o.clientY])));
   }),
     i.addEventListener("pointermove", (o) => {
+      if (o.pointerType === "mouse" && Input2.mouse) {
+        o.buttons !== mouseDown && Input2.playing && mouseSync(o.buttons);
+        return;
+      }
       if (n && n.id === o.pointerId) {
         let a = o.clientX - n.x,
           u = o.clientY - n.y,
@@ -126,14 +140,8 @@ function bindCanvas(i, t, e) {
         ((Input2.look[0] += o.clientX - a[0]), (Input2.look[1] += o.clientY - a[1]), (a[0] = o.clientX), (a[1] = o.clientY));
       }
     }));
-  // ほかのボタンを押したままの押し下げは pointermove で来るので、マウスは別に受ける
-  i.addEventListener("mousedown", (o) => {
-    if (!Input2.mouse || !Input2.playing || Input2.mode === "touch") return;
-    o.preventDefault();
-    Input2.held[MOUSE[o.button]] || Input2.press(MOUSE[o.button] || "attack");
-  });
-  addEventListener("mouseup", (o) => Input2.mouse && MOUSE[o.button] && Input2.lift(MOUSE[o.button]));
   let r = (o) => {
+    o.pointerType === "mouse" && mouseDown && mouseSync(o.buttons);
     (n && n.id === o.pointerId && ((n = null), (Input2.stick = [0, 0]), (e.style.transform = ""), t.classList.remove("on")), s.delete(o.pointerId));
   };
   (i.addEventListener("pointerup", r), i.addEventListener("pointercancel", r), i.addEventListener("contextmenu", (o) => o.preventDefault()));

@@ -1384,7 +1384,7 @@ function updateCamera(i, t) {
       h = 3.8;
     if (r) {
       let f = tb();
-      (Je.set(sin(c) * 6, 1.25 + sin(clock * 0.21) * 0.06, f), ln.set(0, -1.05, f + 10));
+      (Je.set(sin(c) * 6, 1.25 + sin(clock * 0.21) * 0.06, f), ln.set(0, -0.85, f + 10));
     } else (Je.set(1.1 + sin(c) * h, 1.32 + sin(clock * 0.21) * 0.07, -5.6 - cos(c) * h), ln.set(1.1 - sin(c) * h + 0.1, 1.1, -5.6 + cos(c) * h));
     (Cam.p.lerp(Je, introT < 0.1 ? 1 : 1 - Math.exp(-3 * i)), Cam.l.copy(ln));
   } else if (mode === "intro" && introT < 0) {
@@ -1448,14 +1448,17 @@ function updateCamera(i, t) {
       f = n.gone || n.air;
     h > 0.8 && (Cam.yaw = dampAng(Cam.yaw, Math.atan2(n.x - e.x, n.z - e.z), (f ? 1.2 : 5.5) * clamp((h - 0.6) / 3, 0.12, 1), i));
     let p = cur.id === "musha" ? 0 : 0.8;
-    ((Cam.d = damp(Cam.d, 6.4 + p + (f ? 2 : 0) + (r ? 1.6 : 0) + clamp((h - 6) * 0.14, 0, 1.3), 3, i)),
+    // 相手が立ちあがったら、頭が切れないように引いて見あげる
+    cur.b.head3(Je);
+    Cam.up = damp(Cam.up || 0, f || cur.id === "ryu" || n.st === "dead" ? 0 : clamp((Je.y - (cur.id === "musha" ? 2.1 : 2.9)) / 2.3) * clamp(1.5 - h / 9), 5, i);
+    ((Cam.d = damp(Cam.d, 6.4 + p + (f ? 2 : 0) + (r ? 1.6 : 0) + clamp((h - 6) * 0.14, 0, 1.3) + Cam.up * 2, 4, i)),
       (Cam.h = damp(Cam.h, 2.9 + p * 0.5 + (f ? 1.6 : 0) + clamp((4.5 - h) * 0.32, 0, 1.2), 3, i)));
     let d = Cam.yaw + Cam.oy,
       v = Cam.op,
       m = Cam.d * (1 - 0.2 * Cam.sp) * cos(v);
     Je.set(o - sin(d) * m, max(0.7, Cam.h * (1 - 0.3 * Cam.sp) + Cam.d * sin(v)), a - cos(d) * m);
     let g = clamp(h * 0.42, 1.4, 4.2);
-    (ln.set(o + sin(d) * g, lerp(1.35, cur.id === "ryu" ? 2.1 : 1.8, clamp(h / 8)) + (n.y || 0) * 0.12 - (r ? 0.7 : 0), a + cos(d) * g),
+    (ln.set(o + sin(d) * g, lerp(1.35, cur.id === "ryu" ? 2.1 : 1.8, clamp(h / 8)) + (n.y || 0) * 0.12 + Cam.up * 1.15 - (r ? 0.7 : 0), a + cos(d) * g),
       Cam.p.lerp(Je, 1 - Math.exp(-13 * i)),
       Cam.l.lerp(ln, 1 - Math.exp(-11 * i)),
       (u = 1));
