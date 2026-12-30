@@ -209,6 +209,8 @@ defSounds("fight", {
       ),
       0.62,
     ),
+  suzunari: () => Mt(Vt(It(X(3), 1318, Se, 0.7, 0, 1.1), It(X(3), 1976, Se, 0.5, 0.01, 0.9), It(X(3), 3322, zc, 0.35, 0, 0.5), It(X(3), 1318, Se, 0.34, 0.34, 1.1), It(X(3), 1976, Se, 0.22, 0.35, 0.9), It(X(3), 330, Se, 0.5, 0, 1.4)), 0.5),
+  tsukiotoshi: () => Mt(Vt(Ot(ks(Ut(X(0.3), 191), 2600), 0.001, 0.22), Ot(li(Ut(X(1.4), 192), 480), 0.004, 1.2, 1.6), ci(X(1.4), 58, 1, 0, 0.34), It(X(1.4), 1175, zc, 0.3, 0.01, 0.7), It(X(1.4), 1760, zc, 0.22, 0.02, 0.6)), 0.72),
   thunder: () => Mt(Vt(Ot(ks(Ut(X(0.22), 94), 1500), 0.001, 0.16), Ot(li(Ut(X(1.8), 95), 520), 0.004, 1.7, 1.8), ci(X(1.8), 48, 1, 0, 0.35)), 0.68),
   farthunder: () => Mt(Ot(ys(li(Ut(X(3.4), 96), 170), 5, 0.4), 0.3, 3, 1.5), 0.5),
   water: () => Mt(Ot(Vt(We(Ut(X(1.2), 97), 900, 0.5), li(Ut(X(1.2), 98), 420)), 0.05, 1.1, 1), 0.5),
@@ -454,6 +456,10 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     special: () => {
       (sfx("special", 1.1), Y0());
     },
+    tsuki: (i) => sfx("tsukiotoshi", i.ok ? 1.1 : 0.7),
+    toki: () => sfx("suzunari", 1),
+    tokiend: () => sfx("suzuhit", 0.8, 0.6),
+    wake: () => (sfx("foxfire", 0.9, 0.8), sfx("foxfire", 0.7, 1.2)),
     full: () => sfx("full", 0.7),
     eat: () => sfx("eat", 0.9),
     heal: () => sfx("heal", 0.9),

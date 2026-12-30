@@ -2,7 +2,7 @@ var X3 = "koyomi-boss",
   rnd = Math.random,
   damp = (i, t, e, n) => i + (t - i) * (1 - Math.exp(-e * n)),
   dampAng = (i, t, e, n) => i + wrapAng(t - i) * (1 - Math.exp(-e * n)),
-  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, day: { n: 0, b: 0, L: {} }, seen: 0, last: "ushi", wear: "beni", charm: "none", got: {} };
+  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, day: { n: 0, b: 0, L: {} }, seen: 0, last: "ushi", wear: "beni", charm: "none", ok: "kyubi", got: {} };
 try {
   let i = JSON.parse(localStorage.getItem(X3) || "{}");
   (Object.assign(Save.opt, i.opt),
@@ -10,6 +10,7 @@ try {
     ["all", "six", "michi"].forEach((k) => ["", 0, 2].forEach((e) => (Save[k + e] = i[k + e] || 0))),
     WEAR[i.wear] && (Save.wear = i.wear),
     CHARMS[i.charm] && (Save.charm = i.charm),
+    OKUGI[i.ok] && (Save.ok = i.ok),
     (Save.got = i.got || {}),
     (Save.seen = i.seen || 0),
     i.day && i.day.L && (Save.day = { n: i.day.n || 0, b: i.day.b || 0, L: i.day.L }),
@@ -42,6 +43,9 @@ var store = () => {
   },
   /** お守りは、その相手に「地」か「天」で勝つともらえる */
   charmOpen = (k) => k === "none" || [0, 1, 2].some((e) => (Save.rec[recKey(CHARMS[k].of, e)] || {}).r > 1),
+  /** 奥義: 勝った相手の数で、ひらく */
+  okLeft = (k) => max(0, OKUGI[k].need - Object.keys(BOSSES).filter(beaten).length),
+  okNow = () => (okLeft(Save.ok) ? "kyubi" : Save.ok),
   charmNow = () => (charmOpen(Save.charm) ? Save.charm : "none"),
   TOURS = {
     all: { name: "三番つづけて", won: "三番とも勝った", again: "はじめから三番", list: () => ORDER },
@@ -80,6 +84,7 @@ var scene = new au(),
   heroTrail = new Trail(scene, "#2f7dff", "#e4f8ff", 22, 0.17),
   tails = new sp(fx.root),
   afterimage = null,
+  okFx = null,
   Sh = -9,
   heroGhost = {
     list: [],
@@ -98,6 +103,7 @@ Hero.S.uNear.value = 1.6;
     e.userData.ink && i.push(e);
   }),
     (afterimage = new Afterimage(scene, i)),
+    (okFx = new OkugiFx(fx.root, scene, i)),
     (Hero.S.uMk.value = 0.5));
   for (let e of i) {
     let n = e.userData.ink,
@@ -385,7 +391,8 @@ function startFight(i, { fast: t = !1, carry: e = null, from: pr = 0, drill: dr 
     pr && ((tour = null), (e = { phase: pr, gauge: 50, drill: dr }));
     ((sel = i), showSet(i));
     let s = BOSSES[i];
-    ((fight = new Fight(s, { seed: ++J3, ease: Save.opt.ease, charm: charmNow(), aid: e ? 0 : aidOf(i) * AID, ...(e || {}) })),
+    ((fight = new Fight(s, { seed: ++J3, ease: Save.opt.ease, charm: charmNow(), ok: isDay() ? "kyubi" : okNow(), aid: e ? 0 : aidOf(i) * AID, ...(e || {}) })),
+      okButton(fight.ok),
       ng(),
       _2(),
       Input.clear(),
@@ -480,6 +487,8 @@ function showResult(i) {
     let nw = Object.keys(WEAR).filter((k) => k !== "beni" && !Save.got[k] && wearOpen(k) && (Save.got[k] = 1)),
       no = Object.keys(CHARMS).filter((k) => k !== "none" && !Save.got["o" + k] && charmOpen(k) && (Save.got["o" + k] = 1));
     nw[0] && news.push(`着物${nw.map((k) => `「${WEAR[k].name}」`).join("")}がふえた`);
+    let nk = Object.keys(OKUGI).filter((k) => OKUGI[k].need && !Save.got["k" + k] && !okLeft(k) && (Save.got["k" + k] = 1));
+    nk[0] && news.push(`奥義${nk.map((k) => `「${OKUGI[k].name}」`).join("")}をおぼえた`);
     no[0] && news.push(`お守り${no.map((k) => `「${CHARMS[k].name}」`).join("")}をもらった`);
     let om = Object.keys(CHARMS).find((k) => CHARMS[k].of === t.id);
     !practice && !tour && om && !charmOpen(om) && news.push("「地」より上で勝つと、お守りがもらえる");
@@ -596,6 +605,19 @@ var COMMANDS = {
     refreshWear();
     focusOn(UI.wear.querySelector(".sw .on"));
   },
+  oku: (i) => {
+    let k = i.dataset.n,
+      n = okLeft(k);
+    if (n) {
+      uiSfx("back");
+      UI.wear.querySelector(".hint").textContent = `あと${n}体、ちがう相手に勝つと、ひらく。`;
+      return;
+    }
+    Save.ok = k;
+    store();
+    refreshWear();
+    focusOn(UI.wear.querySelector(".sw .on"));
+  },
   how: () => {
     ((panel = "how"),
       (UI.how.querySelector(".tb").innerHTML = howTable(Input.mode)),
@@ -698,6 +720,17 @@ function refreshPrac() {
 var wearTab = 0;
 function refreshWear() {
   UI.wear.querySelectorAll(".tabs button").forEach((b, i) => b.classList.toggle("on", i === wearTab));
+  UI.wear.querySelector(".sw").classList.toggle("oks", wearTab === 2);
+  if (wearTab === 2) {
+    UI.wear.querySelector(".sw").innerHTML = Object.entries(OKUGI)
+      .map(([k, c]) => {
+        let n = okLeft(k);
+        return `<button class="ok ${k === okNow() ? "on" : ""}${n ? " no" : ""}" data-a="oku" data-n="${k}"><i style="color:${OK_COL[k]}">${n ? "" : okIcon(k)}</i><span>${n ? `あと${n}体` : c.name}</span></button>`;
+      })
+      .join("");
+    UI.wear.querySelector(".hint").textContent = OKUGI[okNow()].t;
+    return;
+  }
   if (wearTab) {
     UI.wear.querySelector(".sw").innerHTML = Object.entries(CHARMS)
       .map(([k, c]) => {
@@ -919,6 +952,11 @@ function onEvent(i) {
         })));
       break;
     case "special":
+      okName(fight.ok);
+      if (i.ok !== "kyubi") {
+        fx.ring(t.x, t.z, OK_COL[i.ok], 5, 0.7);
+        break;
+      }
       (fx.ring(t.x, t.z, "#7fc0ff", 6, 0.7),
         fx.burst(20, { y: 0.3 }, (o, a) => ({
           x: t.x + sin(a) * 2.7,
@@ -941,6 +979,34 @@ function onEvent(i) {
       (o && o.own === 2 && (tails.tip(i.i, Je), (o.off = [Je.x - o.x, Je.y - o.y, Je.z - o.z])), tails.fire(i.i));
       break;
     }
+    case "tsuki": {
+      let { x: q, z: w } = i;
+      okFx.tsuki(q, w);
+      fx.kick(i.ok ? 1.1 : 0.6);
+      rumble(i.ok ? 260 : 120, 0.9);
+      fx.flash(q, 1.6, w, 1, "#ffd88a");
+      i.ok && (whiteOut = max(whiteOut, 0.14));
+      fx.ring(q, w, "#ffe9a8", 7, 0.5);
+      s.kick(0.9, q, w);
+      fx.burst(26, { y: 0.2 }, (o, a) => ({ x: q + sin(a) * 1.2, z: w + cos(a) * 1.2, vx: sin(a) * (4 + rnd() * 6), vy: 2 + rnd() * 7, vz: cos(a) * (4 + rnd() * 6), g: 15, dr: 0.5, r0: 0.12 + rnd() * 0.16, r1: 0.04, life: 0.8, k: o % 3 ? 4 : 2, c: ["#ffe08a", "#fff6d0", "#ffb03a"][o % 3] }));
+      fx.chips(q, w, 8, s.dust);
+      break;
+    }
+    case "toki":
+      fx.ring(i.x, i.z, "#c8f4ff", 11, 0.9);
+      fx.flash(i.x, 1.6, i.z, 0.7, "#a8e8ff");
+      fx.kick(0.2);
+      break;
+    case "tokiend":
+      fx.ring(e.x, e.z, "#8fd8ff", 5, 0.5);
+      break;
+    case "wake":
+      fx.flash(i.x, 1.4, i.z, 0.7, "#5aa4ff");
+      fx.ring(i.x, i.z, "#7fc0ff", 4.5, 0.5);
+      break;
+    case "wakehit":
+      okFx.hit(i.k);
+      break;
     case "full":
       fx.ring(t.x, t.z, "#7fc8ff", 2.4, 0.5);
       break;
@@ -1843,6 +1909,7 @@ function updateActors(i, t) {
     l = e.st,
     c = e.t;
   l === "idle" && (l = "");
+  l === "special" && fight.ok !== "kyubi" && (l = fight.ok);
   let h = e.st === "dodge" && e.back2;
   (h && (l = "back"), e.st === "heal" && e.t < 3 && (Cam.hs = sin(Cam.dir - Cam.yaw) < 0 ? -1 : 1));
   let f = e.st === "dodge" && !h ? e.da : e.st === "heal" && e.t < 55 ? Cam.yaw + Cam.hs * (PI - 0.55) : e.dir;
@@ -1899,7 +1966,8 @@ function updateActors(i, t) {
           ((Sh = e.t), Hero.root.updateMatrixWorld(!0), afterimage.shot(fight.slow > 0 ? 0.85 : 0.3)))
       : (Sh = -9),
     afterimage.update(mode === "fight" ? i : 9),
-    tails.update(i, mode === "fight" && !fight.over ? e.st : "", c, r, o, Cam.dir, inCutin()) &&
+    okFx.update(fight, i, mode === "fight" && !view, Hero, camera, inCutin(), isTall()),
+    tails.update(i, mode === "fight" && !fight.over && fight.ok === "kyubi" ? e.st : "", c, r, o, Cam.dir, inCutin()) &&
       i &&
       ((heroGhost.visible = !1),
       fx.flash(r + sin(Cam.dir) * 1.6, 1.5, o + cos(Cam.dir) * 1.6, 0.16, "#5aa4ff"),
@@ -2296,7 +2364,7 @@ function frame(i) {
     a = mode === "fight" && fight.p.hp <= 30 && !fight.over ? 0.35 + 0.12 * sin(clock * 5) : 0;
   if (
     ((o > 0.01 || a) && (UI.hurt.style.opacity = max(a, o * Math.exp(-i * 3.4)).toFixed(3)),
-    (W2 = damp(W2, fight.slow > 0 && mode === "fight" && !fight.over ? 1 : 0, 12, i)),
+    (W2 = damp(W2, mode === "fight" && !fight.over ? (fight.slow > 0 ? 1 : fight.toki > 0 ? 0.42 : 0) : 0, 12, i)),
     Js)
   ) {
     let u = ig.uniforms;

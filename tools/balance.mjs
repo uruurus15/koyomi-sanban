@@ -1,11 +1,11 @@
 // 画面なしで戦いを回し、勝率・時間・技ごとの被害を調べる。
-//   node tools/balance.mjs [boss|all|michi] [回数] [つよさ 0=やさしい 1=ふつう 2=きびしい] [お守り]
+//   node tools/balance.mjs [boss|all|michi] [回数] [つよさ 0=やさしい 1=ふつう 2=きびしい] [お守り] [奥義]
 import { readFileSync, readdirSync } from "node:fs";
 const dir = new URL("../src/game/", import.meta.url).pathname;
 const src = readdirSync(dir).filter((f) => /^0/.test(f)).sort().map((f) => readFileSync(dir + f, "utf8")).join("\n");
 const G = new Function(src + "\nreturn { Fight, BOSSES, ORDER, EXTRA, inHazard, DODGE, FUDA, fudaSum, fudaDraw, michiFoe, michiOrder, TOKU, SON, dayFight, dayOpts, dayAdd };")();
 const { Fight, BOSSES, inHazard } = G;
-const [who = "all", N = 200, ease = 1, charm = ""] = process.argv.slice(2);
+const [who = "all", N = 200, ease = 1, charm = "", ok = "kyubi"] = process.argv.slice(2);
 
 const rng = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 4294967296);
 /** miss: 予告を見落とす率 / lead: よけ始めの平均(当たる何フレーム前か) / jit: そのぶれ / greed: 予告中も殴り続ける度合い */
@@ -102,7 +102,7 @@ function bot(sk, r) {
     if (p.hp < 48 && p.heals > 0 && (soon > 50) && f.dist() > 4.5 && p.st === "idle") o.heal = !prevIn.heal;
     if (p.hp < 48 && p.heals > 0 && soon > 40 && f.dist() <= 4.5) { const a = Math.atan2(p.x - b.x, p.z - b.z); o.mx = Math.sin(a); o.mz = Math.cos(a); prevIn = o; return o; }
     const n = f.near(), open = b.st !== "break" && !b.gone && b.vis > 0.5;
-    if (open && p.gauge >= 100 && soon > 25 && r() < 0.1) o.special = 1;
+    if (open && p.gauge >= 100 && (f.ok !== "tsuki" || n < 7) && soon > 25 && r() < 0.1) o.special = 1;
     if (open && n < 6 && p.cd <= 0 && soon > 30 && r() < 0.05) o.thrust = 1;
     if (n < 2.4 && open) { if (f.f % 6 === 0 && (b.st === "down" || r() < 0.75)) o.attack = 1; }
     else if (n < 80) { const a = f.aimDir(), w = 0.25 * Math.sin(f.f / 60); o.mx = Math.sin(a + w); o.mz = Math.cos(a + w); if (n < 3) (o.mx *= 0.5), (o.mz *= 0.5); }
@@ -160,7 +160,7 @@ for (const id of who === "all" ? Object.keys(BOSSES) : [who]) {
   for (const [nm, sk] of Object.entries(SKILL)) {
     let win = 0; const T = [], D = [], left = [], by = {}, use = {}, ph = [0, 0, 0, 0];
     for (let s = 1; s <= +N; s++) {
-      const f = new Fight(BOSSES[id], { seed: s * 7919, ease: +ease, charm }), b = bot(sk, rng(s * 31 + 5));
+      const f = new Fight(BOSSES[id], { seed: s * 7919, ease: +ease, charm, ok }), b = bot(sk, rng(s * 31 + 5));
       while (!f.over && f.f < 60 * 420) {
         f.step(b(f));
         for (const e of f.ev) {

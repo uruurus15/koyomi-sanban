@@ -51,7 +51,7 @@ var COMBO = {
   HS = 270,
   Ld = 100,
   Fight = class {
-    constructor(t, { seed: e = 1, hp: n = 100, heals: s, gauge: r = 0, phase: o = 1, ease: lv = 1, drill: dr = "", charm: ch = "", foe: fo = null, saved: sv = 0, aid = 0 } = {}) {
+    constructor(t, { seed: e = 1, hp: n = 100, heals: s, gauge: r = 0, phase: o = 1, ease: lv = 1, drill: dr = "", charm: ch = "", foe: fo = null, saved: sv = 0, aid = 0, ok = "kyubi" } = {}) {
       /* foe: 百鬼の道での、相手の手ごわさ {hp, hurt, rest} */
       fo && (t = { ...t, hp: Math.round(t.hp * fo.hp), poise: Math.round(t.poise * sqrt(fo.hp)) });
       ((this.def = t),
@@ -71,6 +71,9 @@ var COMBO = {
         (this.shots = []),
         (this.over = ""),
         (this.slow = 0),
+        (this.ok = OKUGI[ok] ? ok : "kyubi"),
+        (this.toki = this.wake = 0),
+        (this.wq = []),
         (this.stop = 0),
         (this.stats = { dmg: 0, just: 0, hits: 0, dealt: 0 }),
         (this.p = {
@@ -183,8 +186,9 @@ var COMBO = {
         return;
       }
       (this.latch(t), this.player(t));
-      let e = this.slow > 0 ? 0.22 : 1;
-      (this.slow > 0 && this.slow--, this.boss(e), this.hazards(e), this.missiles(e), this.body());
+      this.echo();
+      let e = this.slow > 0 ? 0.22 : this.toki > 0 ? TOKI : 1;
+      (this.slow > 0 ? this.slow-- : this.toki > 0 && --this.toki === 0 && this.emit("tokiend"), this.boss(e), this.hazards(e), this.missiles(e), this.body());
     }
     latch(t) {
       let e = this.p;
@@ -220,7 +224,7 @@ var COMBO = {
           (e.st === "thrust" && e.t > 22) ||
           (e.st === "heal" && e.t < 34) ||
           (e.st === "dodge" && e.t > DODGE.i1 + 1) ||
-          (e.st === "special" && e.t > 78) ||
+          (e.st === "special" && e.t > OKUGI[this.ok].free) ||
           // 受け身: たおれても、よければすぐ起きる
           (p0 === "dodge" && ((e.st === "down" && e.t > 20) || (e.st === "hurt" && e.t > 10))),
         p = e.buf;
@@ -237,7 +241,7 @@ var COMBO = {
           this.set("dodge"),
           this.emit("dodge"));
       } else if (p === "special" && f && e.gauge >= Ld)
-        ((e.buf = ""), (e.gauge = 0), (e.dir = this.aimDir()), this.set("special"), (e.inv = 96), (e.chg = 0), this.emit("special"));
+        ((e.buf = ""), (e.gauge = 0), (e.dir = this.aimDir()), this.set("special"), (e.inv = OKUGI[this.ok].inv), (e.chg = 0), this.emit("special", { ok: this.ok }));
       else if (p === "thrust" && f && e.st !== "heal" && e.cd <= 0)
         ((e.buf = ""),
           (e.cd = HS * (this.c.cd || 1)),
@@ -331,28 +335,12 @@ var COMBO = {
             e.t >= 38 && this.set("idle"));
           break;
         case "special":
-          if ((e.t === 1 && (e.vol = 0), e.t > 30 && e.t <= 66 && e.t % 4 === 0)) {
-            let d = e.vol++,
-              v = e.dir + (d % 2 ? 1 : -1) * (0.5 + (d >> 1) * 0.28);
-            (this.shots.push({
-              own: 2,
-              x: e.x,
-              z: e.z,
-              y: 2.2,
-              vx: sin(v) * 11,
-              vz: cos(v) * 11,
-              r: 0.6,
-              dmg: 27,
-              po: 4,
-              lv: 3,
-              life: 130,
-              t: 0,
-              home: 1,
-              i: d,
-            }),
-              this.emit("tail", { i: d }));
+          {
+            let o = OKUGI[this.ok],
+              v = o.step(this, e);
+            v && ((u = v[0]), (l = v[1]));
+            e.t >= o.dur && this.set("idle");
           }
-          e.t >= 92 && this.set("idle");
           break;
         case "heal":
           (e.t === 44 && (e.heals--, (e.hp = min(e.hpMax, e.hp + 42 * (this.c.cure || 1))), this.emit("heal")),
@@ -433,6 +421,17 @@ var COMBO = {
       this.emit("hiwa", { x: this.p.x, z: this.p.z });
       this.near() < 4.6 && !this.b.guard && this.hurt(34 * this.c.hiwa, "tail", 8 * this.c.hiwa);
     }
+    /** 分け身の打ち: 自分の打ちに、すこしおくれてつづく */
+    echo() {
+      this.wake > 0 && --this.wake === 0 && this.emit("wakeend");
+      let s = this.b,
+        q = this.wq;
+      for (let i = q.length; i--; )
+        if (--q[i].t <= 0) {
+          let w = q.splice(i, 1)[0];
+          s.st === "break" || s.st === "dead" || s.vis < 0.5 || s.gone || (this.hurt(w.d, "wake", w.po), this.emit("wakehit", { k: w.k }));
+        }
+    }
     gain(t) {
       let e = this.p,
         n = e.gauge;
@@ -442,12 +441,14 @@ var COMBO = {
       let s = this.b,
         r = this.p;
       if (s.st === "break" || s.st === "dead" || this.over || s.vis < 0.5 || s.gone) return (this.emit("immune"), 0);
-      let o = !1;
-      this.c.drunk && (t *= 1 + this.c.drunk * (1 - r.hp / r.hpMax));
+      let o = !1,
+        wk = e === "wake";
+      wk ? (e = "tail") : this.c.drunk && (t *= 1 + this.c.drunk * (1 - r.hp / r.hpMax));
       (r.back > 0 && e !== "tail" && ((t *= this.c.back || 1.5), (o = !0), (r.back = 0)),
-        s.st === "down" && (t *= 1.4),
-        (t *= (this.c.dmg || 1) * (e === "fire" ? this.c.fire || 1 : e === "tail" ? this.c.tail || 1 : e === "thrust" ? this.c.thrust || 1 : e === "a4" && this.c.a4 ? this.c.a4 : e[0] === "a" ? this.c.staff || 1 : 1)),
+        s.st === "down" && !wk && (t *= 1.4),
+        (t *= wk ? 1 : (this.c.dmg || 1) * (e === "fire" ? this.c.fire || 1 : e === "tail" ? this.c.tail || 1 : e === "thrust" ? this.c.thrust || 1 : e === "a4" && this.c.a4 ? this.c.a4 : e[0] === "a" ? this.c.staff || 1 : 1)),
         (t = Math.round(t)));
+      this.wake > 0 && e !== "tail" && [0, 1].forEach((k) => this.wq.push({ k, t: 5 + 5 * k, d: t * WAKE, po: n * 0.3 }));
       n *= this.c.poise || 1;
       e === "a4" && this.c.suck && (r.hp = min(r.hpMax, r.hp + this.c.suck));
       let a = s.phase < 3 ? this.def.hp * (1 - s.phase / 3) : 0;

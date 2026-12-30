@@ -11,7 +11,7 @@ var Is = (i, t = document) => t.querySelector(i),
     `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${uT[i]}</svg>`,
   ACTIONS = [
     ["heal", "おにぎり", "R", "B"],
-    ["special", "九尾の狐火", "F", "RB"],
+    ["special", "奥義", "F", "RB"],
     ["thrust", "突き", "E", "Y"],
     ["attack", "杖で打つ", "SPACE", "X"],
     ["dodge", "よける", "Q", "A"],
@@ -39,7 +39,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:7px 8px;b
 .acts{position:absolute;right:16px;bottom:16px;display:flex;gap:9px;align-items:flex-end}.act{position:relative;width:62px;height:62px;border-radius:50%;border:2px solid #f3e3c0aa;background:#170e1ea8;padding:0;display:block;overflow:visible;transition:transform .06s}.act svg{width:34px;height:34px;margin:12px auto;display:block}.act kbd{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);font:700 11px/16px system-ui,sans-serif;background:#f6ecd8;color:#2a1a28;padding:0 6px;border-radius:4px;text-shadow:none;white-space:nowrap}.act .cd{position:absolute;inset:-2px;border-radius:50%;pointer-events:none;overflow:hidden}.act .cd b{position:absolute;inset:0;background:#000a;transform:scaleY(0);transform-origin:50% 100%}.act em{position:absolute;right:-3px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:#c8402e;font:700 14px/22px system-ui,sans-serif;text-align:center;text-shadow:none}.act.off{opacity:.45}.act.rdy{border-color:#9fe0ff;box-shadow:0 0 16px #4aa8ff;color:#d8f4ff}.act.dn{transform:scale(.88);background:#5a2230d0}
 #base{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid #f3e3c066;background:#170e1e55;display:none;pointer-events:none}#base.on{display:block}#base:before{content:''}#nub{position:absolute;left:33px;top:33px;width:42px;height:42px;border-radius:50%;background:#f3e3c0aa}
 #uta{position:absolute;left:50%;top:15vh;transform:translateX(-50%);display:flex;gap:.06em;font-size:min(46px,8.4vw);font-weight:800;opacity:0;transition:opacity .2s;white-space:nowrap;pointer-events:none}#uta.sing,#uta.look{opacity:1}#uta i{font-style:normal;color:#fff3;-webkit-text-stroke:1px #fff5;transition:color .08s,transform .12s;text-shadow:none}#uta i.on{color:#fff;-webkit-text-stroke:0;text-shadow:0 2px 0 #7c1030,0 0 14px #ff6a7a;transform:translateY(-.12em)}#uta.look i{color:#ff5a48;-webkit-text-stroke:0;text-shadow:0 2px 0 #2a0008,0 0 4px #2a0008,0 0 4px #2a0008,0 0 18px #ff2a1a;transform:scale(1.08)}
-#tell{position:absolute;left:16px;bottom:16px;text-align:left;font-size:17px;line-height:1.7;opacity:0;transition:opacity .3s;background:#170e1ea8;padding:6px 18px;max-width:min(46vw,460px)}#tell.on{opacity:1}#name{position:absolute;left:6vw;bottom:15vh;opacity:0;transform:translateX(-30px);transition:.5s}#name.on{opacity:1;transform:none}#name small{display:block;font-size:22px;color:#ffd9a0;letter-spacing:.2em}#name b{font-size:min(13vh,10vw);font-weight:800;letter-spacing:.12em;line-height:1.15}#skip{position:absolute;right:20px;bottom:20px;font-size:14px;opacity:.8}
+#tell{position:absolute;left:16px;bottom:16px;text-align:left;font-size:17px;line-height:1.7;opacity:0;transition:opacity .3s;background:#170e1ea8;padding:6px 18px;max-width:min(46vw,460px)}#tell.on{opacity:1}#okn{position:absolute;right:12vw;top:9vh;writing-mode:vertical-rl;opacity:0;pointer-events:none}#okn b{display:block;font-weight:800;font-size:min(12vh,11vw);letter-spacing:.06em;line-height:1.1;color:#fff8e4;-webkit-text-stroke:10px #1c1220;paint-order:stroke fill;text-shadow:0 0 26px var(--k)}#okn.on{animation:okn .95s both}@keyframes okn{0%{opacity:0;transform:translateY(-5vh);clip-path:inset(0 -20% 100% -20%)}28%{opacity:1;transform:none;clip-path:inset(0 -20% -10% -20%)}74%{opacity:1}100%{opacity:0;transform:translateY(1.5vh)}}.act .tm{position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(var(--k,#8fd0ff) var(--q,0turn),transparent 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));opacity:0}.act .tm.on{opacity:1}#wear .sw.oks{grid-template-columns:1fr 1fr}.sw .ok{display:flex;align-items:center;gap:9px;padding:7px 10px;white-space:nowrap}.sw .ok i{display:grid;place-items:center;background:#1c1424;margin:0;flex:none}.sw .ok svg{width:66%;height:66%}#name{position:absolute;left:6vw;bottom:15vh;opacity:0;transform:translateX(-30px);transition:.5s}#name.on{opacity:1;transform:none}#name small{display:block;font-size:22px;color:#ffd9a0;letter-spacing:.2em}#name b{font-size:min(13vh,10vw);font-weight:800;letter-spacing:.12em;line-height:1.15}#skip{position:absolute;right:20px;bottom:20px;font-size:14px;opacity:.8}
 #hud:before{content:"";position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(#0c081299,#0c081200);z-index:-1}#hud{inset:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 #hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,#a0100000 48%,#b01810c0 100%)}#cur{position:fixed;inset:0;background:#0c0812;pointer-events:none;transition:opacity .35s;z-index:9}#cur.off{opacity:0}#cur.off span{visibility:hidden}#cur span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);letter-spacing:.2em}
 body[data-mode=touch] .ms{display:none}body[data-mode=touch] .tc0,body:not([data-mode=touch]) .tc{display:none}body[data-mode=touch] .acts{right:0;bottom:0;width:236px;height:216px;transform:scale(var(--bs,1));transform-origin:100% 100%}body.lefty[data-mode=touch] .acts{right:auto;left:0;transform:scale(calc(var(--bs,1)*-1),var(--bs,1));transform-origin:50% 100%;margin-left:calc((var(--bs,1) - 1)*118px)}body.lefty[data-mode=touch] .act>*{transform:scaleX(-1)}body[data-mode=touch] .act{position:absolute;pointer-events:auto}body[data-mode=touch] .act kbd{display:none}body[data-mode=touch] .act[data-k=attack]{width:92px;height:92px;right:18px;bottom:20px}body[data-mode=touch] .act[data-k=attack] svg{width:50px;height:50px;margin:19px auto}body[data-mode=touch] .act[data-k=dodge]{width:72px;height:72px;right:120px;bottom:14px}body[data-mode=touch] .act[data-k=dodge] svg{margin:17px auto}body[data-mode=touch] .act[data-k=thrust]{right:104px;bottom:96px}body[data-mode=touch] .act[data-k=special]{right:30px;bottom:124px}body[data-mode=touch] .act[data-k=heal]{right:178px;bottom:92px;width:50px;height:50px}body[data-mode=touch] .act[data-k=heal] svg{width:28px;height:28px;margin:9px auto}
@@ -88,7 +88,7 @@ body[data-mode=touch] .ms{display:none}body[data-mode=touch] .tc0,body:not([data
 <section class="scr" id="title"><h1><small>小狐こよみの</small>三番勝負</h1><div class="info"></div><div class="top"><button class="btn" data-a="tour">勝負</button><button class="btn" data-a="prac">練習</button><button class="btn" data-a="wear">したく</button><button class="btn" data-a="how">操作</button><button class="btn" data-a="opt">設定</button></div>
 <div class="cards">${[...ORDER, ...EXTRA, HIDDEN].map((i) => `<button class="card${i === HIDDEN ? " ex hid" : EXTRA.includes(i) ? " ex" : ""}" data-b="${i}" style="--n:${BOSSES[i].name.length};--m:${BOSSES[i].title.length}"><span>${BOSSES[i].title}</span><b${BOSSES[i].name.length > 5 ? ' class="ln"' : ""}>${BOSSES[i].name}</b><i></i></button>`).join("")}<button class="go" data-a="go">挑む</button></div></section>
 <section class="scr" id="hud"><div id="face"><canvas width="176" height="176"></canvas></div><div class="my"><div class="bar"><u></u><i></i><span class="hp"></span></div><div class="bar gau"><i></i></div><div class="omt"></div></div><div class="bo"><small></small><b></b><div class="bar"><u></u><i></i><em style="left:33.33%"></em><em style="left:66.66%"></em></div><div class="po"><i></i></div><div class="dr" hidden></div></div><button id="pz" data-a="pause">とめる</button>
-<div class="acts">${ACTIONS.map(([i, t, e]) => `<button class="act" data-k="${i}" aria-label="${t}" tabindex="-1">${hT(i)}<span class="cd"><b></b></span>${i === "heal" ? "<em></em>" : ""}<kbd>${e}</kbd></button>`).join("")}</div><div id="tell"></div></section>
+<div class="acts">${ACTIONS.map(([i, t, e]) => `<button class="act" data-k="${i}" aria-label="${t}" tabindex="-1">${hT(i)}<span class="cd"><b></b></span>${i === "heal" ? "<em></em>" : i === "special" ? '<u class="tm"></u>' : ""}<kbd>${e}</kbd></button>`).join("")}</div><div id="tell"></div><div id="okn"><b></b></div></section>
 <section class="scr" id="intro"><div id="name"><small></small><b></b></div><div id="skip">ボタンを押すと始まる</div></section>
 <section class="scr" id="pause"><div class="dim"><div class="pan"><h3>ひと休み</h3><div class="row"><button class="btn main" data-a="resume">つづける</button><button class="btn" data-a="retry">はじめから</button><button class="btn" data-a="how">操作</button><button class="btn" data-a="opt">設定</button><button class="btn" data-a="title">相手をえらぶ</button></div><div class="row pro"><button class="btn" data-a="slow">ゆっくり 切</button><button class="btn" data-a="go">本番に挑む</button></div></div></div></section>
 <section class="scr" id="won"><div class="dim"><div class="pan" id="res"></div></div></section>
@@ -97,7 +97,7 @@ body[data-mode=touch] .ms{display:none}body[data-mode=touch] .tc0,body:not([data
 <section class="scr" id="emaki"><div class="en"></div><div class="et"><button class="btn" data-a="vgo" data-n="-1">前の相手</button><button class="btn" data-a="vgo" data-n="1">次の相手</button><button class="btn" data-a="close">とじる</button></div><div class="eb"><div class="seg es"></div><div class="em"></div></div></section>
 <section class="scr" id="prac"><div class="dim"><div class="pan"><h3>練習</h3><p class="hint">えらんだ段から、すぐに始まる。記録には、のこらない。</p><div class="row"><button class="btn main" data-a="from" data-n="1">一の段</button><button class="btn" data-a="from" data-n="2">二の段</button><button class="btn" data-a="from" data-n="3">三の段</button></div><p class="hint two2">ひとつの技だけを、くり返すこともできる。たおれない。</p><div class="mv"></div><div class="row"><button class="btn" data-a="close">とじる</button></div></div></div></section>
 <section class="scr" id="tour"><div class="dim"><div class="pan"><h3>いろいろな勝負</h3><div class="two"></div><div class="row"><button class="btn main" data-a="close">とじる</button></div></div></div></section>
-<section class="scr" id="wear"><div class="pan"><div class="tabs"><button class="btn" data-a="tab" data-n="0">着物</button><button class="btn" data-a="tab" data-n="1">お守り</button></div><div class="sw"></div><p class="hint"></p><div class="row"><button class="btn main" data-a="close">とじる</button></div></div></section>
+<section class="scr" id="wear"><div class="pan"><div class="tabs"><button class="btn" data-a="tab" data-n="0">着物</button><button class="btn" data-a="tab" data-n="1">お守り</button><button class="btn" data-a="tab" data-n="2">奥義</button></div><div class="sw"></div><p class="hint"></p><div class="row"><button class="btn main" data-a="close">とじる</button></div></div></section>
 <section class="scr" id="opt"><div class="dim"><div class="pan"><h3>設定</h3><div class="ogs"><div class="opt"><label for="o1">音楽</label><input id="o1" type="range" min="0" max="10" data-o="mus"><span></span><label for="o2">効果音</label><input id="o2" type="range" min="0" max="10" data-o="se"><span></span><label for="o3">画面のゆれ</label><input id="o3" type="range" min="0" max="10" data-o="shake"><span></span><label for="o4">見まわす速さ</label><input id="o4" type="range" min="2" max="20" data-o="look"><span></span></div><div class="opt"><span>画質</span><button class="btn" data-a="q"></button><span>上下の向き</span><button class="btn" data-a="inv"></button><span class="ms">マウス</span><button class="btn ms" data-a="mouse"></button><span>ふるえ</span><button class="btn" data-a="vib"></button><span>狐の加護</span><button class="btn" data-a="aid"></button><small class="nt">同じ相手に負けがつづくと、受ける傷がすこしずつへる</small><span class="tc">ボタンの大きさ</span><button class="btn tc" data-a="btn"></button><span class="tc">ボタンの場所</span><button class="btn tc" data-a="lefty"></button><span class="tc0">わりあて</span><button class="btn tc0" data-a="keys">キーとパッド</button></div></div><div class="row"><button class="btn main" data-a="close">とじる</button></div></div></div></section>
 <div id="base"><div id="nub"></div></div>`,
   KEYNAMES = {
@@ -121,7 +121,7 @@ body[data-mode=touch] .ms{display:none}body[data-mode=touch] .tc0,body:not([data
     ["狐火を飛ばす", "長くためるほど大きい。ためながら歩ける。"],
     ["よける", "当たる直前によけると、相手の動きがゆっくりになり、つぎの一撃が強くなる。つづけて2回まで。たおれたときも、よけるとすぐ起きる。"],
     ["突き", "相手のそばまで一気にとびこむ。使ったあと、少し待つ。"],
-    ["九尾の狐火", "青い帯がたまると使える。あいだは傷を受けない。"],
+    ["奥義", "青い帯がたまると使える大技。出すあいだは傷を受けない。「したく」で、ほかの奥義に替えられる。"],
     ["おにぎりを食べる", "体力がもどる。3個まで。食べているあいだに打たれると、もどらない。"],
     ["見まわす", ""],
     ["とめる", ""],
@@ -151,6 +151,8 @@ function buildUI() {
     (UI.po = Is(".po i")),
     (UI.act = Object.fromEntries([...document.querySelectorAll(".act")].map((e) => [e.dataset.k, e]))),
     (UI.ho = Is(".act em")),
+    (UI.okn = Is("#okn")),
+    (UI.oktm = Is(".act .tm")),
     (UI.dr = Is(".dr")),
     (UI.om = Is(".omt")),
     (UI.info = Is(".info")),
@@ -178,6 +180,28 @@ function y2(i) {
   let t = UI.act.thrust;
   (t.classList.add("off"), (t.querySelector(".cd b").style.transform = "scaleY(.537)"));
 }
+/** 奥義ごとの印 */
+var OK_ICON = {
+  tsuki: '<path d="M33 5C18 6 8 17 9 29c1 9 8 15 17 14 7-1 12-5 14-10-13 5-23-9-7-28Z"/><path d="M30 24l11-11M34 28l9-9"/>',
+  toki: '<path d="M24 5v5M12 33c3-3 3-7 3-12a9 9 0 0 1 18 0c0 5 0 9 3 12ZM9 33h30"/><path d="M20 38a4 4 0 0 0 8 0M6 17c-2 4-2 8 0 12M42 17c2 4 2 8 0 12"/>',
+  wake: '<path d="M24 8c4 5 6 8 6 12a6 6 0 0 1-12 0c0-4 2-7 6-12ZM15 42c0-9 3-13 9-13s9 4 9 13Z"/><path d="M9 17c2 3 3 5 3 8a4 4 0 0 1-7 0c0-3 2-5 4-8ZM39 17c2 3 4 5 4 8a4 4 0 0 1-7 0c0-3 1-5 3-8ZM4 40c0-5 1-8 5-8M44 40c0-5-1-8-5-8"/>',
+};
+var okIcon = (k) => hT("special").replace(uT.special, OK_ICON[k] || uT.special);
+function okButton(k) {
+  let b = UI.act.special;
+  b.querySelector("svg").outerHTML = okIcon(k);
+  b.setAttribute("aria-label", OKUGI[k].name);
+  b.style.setProperty("--k", OK_COL[k]);
+}
+/** 奥義の名を、縦書きで出す */
+function okName(k) {
+  let e = UI.okn;
+  e.firstChild.textContent = OKUGI[k].name;
+  e.style.setProperty("--k", OK_COL[k]);
+  e.classList.remove("on");
+  void e.offsetWidth;
+  e.classList.add("on");
+}
 function _2() {
   Ic = {};
 }
@@ -194,6 +218,10 @@ function updateHud(i, t, e, n) {
         UI.ga.classList.toggle("full", o >= 100),
         UI.act.special.classList.toggle("rdy", o >= 100),
         UI.act.special.classList.toggle("off", o < 100));
+    }),
+    z0("ok", i.toki > 0 ? Math.ceil((i.toki / i.tokiM) * 60) : i.wake > 0 ? Math.ceil((i.wake / i.wakeM) * 60) : 0, (o) => {
+      UI.oktm.style.setProperty("--q", o / 60 + "turn");
+      UI.oktm.classList.toggle("on", o > 0);
     }),
     z0("bh", r.hp, (o) => {
       let a = `scaleX(${o / r.hpMax})`;
