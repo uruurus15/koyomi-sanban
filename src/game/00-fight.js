@@ -331,7 +331,7 @@ var COMBO = {
             !e.thit &&
             ((u = sin(e.dir) * 31),
             (l = cos(e.dir) * 31),
-            this.near() < 1.15 && this.reach(1.6, 1.2) && ((e.thit = !0), e.hp > 0 && this.hurt(38, "thrust", 12), (e.t = 20))),
+            this.near() < 1.15 && (c = this.reach(1.6, 1.2)) && ((e.thit = !0), c.fake ? this.def.fake(this, c.fake) : e.hp > 0 && this.hurt(38, "thrust", 12), (e.t = 20))),
             e.t >= 38 && this.set("idle"));
           break;
         case "special":
@@ -393,7 +393,7 @@ var COMBO = {
     swing(t, e) {
       let n = this.reach(t[2], t[3]),
         s = !1;
-      n && (this.b.guard ? this.b.guard(this) : this.hurt(t[1] * n.k, e, e === "a4" ? 9 : 3), (s = !0));
+      n && (n.fake ? this.def.fake(this, n.fake) : this.b.guard ? this.b.guard(this) : this.hurt(t[1] * n.k, e, e === "a4" ? 9 : 3), (s = !0));
       for (let r of this.shots)
         if (!r.own && r.ret && hypot(r.x - this.p.x, r.z - this.p.z) < t[2] + 0.5) {
           ((r.own = 1), (r.ret = 0), (r.home = 1));
@@ -441,6 +441,8 @@ var COMBO = {
       let s = this.b,
         r = this.p;
       if (s.st === "break" || s.st === "dead" || this.over || s.vis < 0.5 || s.gone) return (this.emit("immune"), 0);
+      // 石になっているあいだは、何も通らない
+      if (s.hard) return (s.guard && s.guard(this), 0);
       let o = !1,
         wk = e === "wake";
       wk ? (e = "tail") : this.c.drunk && (t *= 1 + this.c.drunk * (1 - r.hp / r.hpMax));
@@ -565,7 +567,7 @@ var COMBO = {
           for (let a of this.hurtSpots())
             if (hypot(a.x - s.x, a.z - s.z) < a.r + s.r) {
               s.life = -1;
-              let u = this.hurt(s.dmg * min(1.1, a.k), s.own === 2 ? "tail" : "fire", s.po);
+              let u = a.fake ? (this.def.fake(this, a.fake), 0) : this.hurt(s.dmg * min(1.1, a.k), s.own === 2 ? "tail" : "fire", s.po);
               this.emit("burst", { x: s.x, kd: s.kind, z: s.z, y: s.y, lv: s.lv, own: 1, d: u });
               break;
             }
@@ -632,7 +634,7 @@ var COMBO = {
     endMove() {
       let t = this.b,
         e = t.mv;
-      if (((t.mv = null), (t.guard = null), (t.air = !1), (t.y = 0), (t.free = !1), e.then && !this.over)) {
+      if (((t.mv = null), (t.guard = null), (t.hard = 0), (t.air = !1), (t.y = 0), (t.free = !1), e.then && !this.over)) {
         let n = e.then(this, t);
         if (n) {
           this.begin(n);

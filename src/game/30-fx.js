@@ -899,7 +899,7 @@ var Hm = class {
             });
         } else if (u.kind === "fox" && !u.own) {
           this.foxfire(u, s, e);
-        } else if (((u.kind === "plume" || (cur && cur.id === "karakuri" && /koma|ougi|tsuru/.test(u.kind)) || u.kind === "whirl" || u.kind === "silk" || u.kind === "ko" || u.kind === "tsubo") && !u.own) || u.kind === "oni") {
+        } else if (((u.kind === "plume" || (cur && cur.id === "karakuri" && /koma|ougi|tsuru/.test(u.kind)) || u.kind === "whirl" || u.kind === "silk" || u.kind === "ko" || u.kind === "tsubo") && !u.own) || u.kind === "oni" || u.kind === "kemuri") {
           // 大天狗の羽根とたつまきは TenguFx がえがく
         } else if (u.kind === "wave" && o < 14) {
           let c = this.wave[o++];

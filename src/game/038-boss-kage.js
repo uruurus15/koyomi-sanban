@@ -1,7 +1,7 @@
 /* かくし相手  影こよみ — 水鏡にうつった、もう一人のこよみ
    こよみと同じ大きさ、同じ杖の技。くわえて、これまでの相手の技をうつして使う。
    姿は b.d.an = [動きの名, こま] で模型へつたえる。 */
-var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha", "jorou", "shuten", "karakuri", "orochi", "hoo"],
+var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "tanuki", "gasha", "jorou", "shuten", "karakuri", "orochi", "hoo"],
   /** 打つ技の動き。ふりかぶりで止め、打つこまに合わせてふりぬく */
   KG_HIT = { a1: [8, 5], a2: [8, 5], a3: [9, 5], a4: [17, 11], thrust: [10, 7] },
   kgAn = (b, name, t, fire) => {
@@ -399,6 +399,30 @@ var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha", "jorou", "shut
             let n = hard ? 7 : 5;
             for (let k = 0; k < n; k++) ev.push([T + k * 22, (f) => f.strike({ kind: "circle", on: "p", r: 1.9, delay: 44, lock: 15, act: 4, dmg: 16, kb: 5, look: "kagehebi", quiet: k % 2 })]);
             E = T + n * 22 + 50;
+          } else if (c === "tanuki") {
+            // 影の木の葉: うずを巻いて、順にはじける。二度めは、すじになって走る
+            let n = hard ? 16 : 12;
+            ev.push([
+              T,
+              (f) => {
+                let q = f.rnd() * TAU,
+                  s = f.rnd() < 0.5 ? 1 : -1;
+                for (let k = 0; k < n; k++) {
+                  let r = 1 + 7.6 * sqrt((k + 0.3) / n),
+                    a = q + s * k * 2.4,
+                    [x, z] = tnIn(f.p.x + sin(a) * r, f.p.z + cos(a) * r, 12);
+                  f.strike({ kind: "circle", on: "", x, z, r: 1.8, delay: 54 + k * 6, act: 3, dmg: 14, kb: 6, look: "koban", quiet: k ? 1 : 0, i: k });
+                }
+              },
+            ]);
+            ev.push([
+              T + 66,
+              (f, b) => {
+                let a = f.angTo();
+                for (let k = 0; k < 8; k++) f.strike({ kind: "line", on: "", x: b.x, z: b.z, a: a + (k / 8) * TAU, len: 24, w: 1.5, delay: 46, act: 6, dmg: 14, kb: 5, look: "konoha", quiet: k ? 1 : 0 });
+              },
+            ]);
+            E = T + 150;
           } else if (c === "hoo") {
             // 影の火の鳥が、三方から順に飛びこむ
             let n = hard ? 3 : 2;

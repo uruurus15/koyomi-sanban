@@ -5,6 +5,7 @@ var LORE = {
   ryu: "雲の上の社に巻きついて眠る、嵐の主。あごの下の玉をなくしてから、近づく者をみな盗人だと思っている。",
   kyubi: "千の鳥居を、ひと晩でかけぬける。胸の鏡にうつった者の、いちばん会いたい姿に化けるが、尾の数だけは、いつもかくせない。",
   tengu: "滝の上から、弟子になれそうな者を見ている。勝負をしかけるのは、気に入ったしるし。下駄は、自分で彫っている。",
+  tanuki: "八百八匹の子分に、月のよい晩だけ太鼓をゆるす。帳面には、化かした相手の名と、あとで返すつもりのおにぎりの数が書いてある。",
   gasha: "川岸に置いていかれた骨が、ひとつに集まったもの。首の数珠は、とむらいに来た者がかけた。それからは、泣くかわりに歯を鳴らす。",
   jorou: "竹の里で、糸をつむぐ。てまりの腹の柄は、毎年、自分で縫いなおす。ほめると、頭のかんざしが少しゆれる。",
   shuten: "桜の下で、三百年つづく宴の主。つぶれた者には羽織をかけてやるが、朝になると、だれに貸したかを忘れている。",
@@ -16,8 +17,8 @@ var LORE = {
 var view = null,
   Orb = { yaw: 0, pit: 0, d: 1, x: 0, y: 1, z: 0, idle: 0 },
   /** 相手ごとの、ちょうどよい引きぐあいと、見る高さ */
-  ORB_D = { ushi: 8.6, musha: 6.6, ryu: 10.5, kyubi: 7.4, tengu: 7, gasha: 12, jorou: 9.6, shuten: 8, karakuri: 7.2, orochi: 24, hoo: 13, kage: 4 },
-  ORB_Y = { ushi: 1.5, musha: 1.6, ryu: 2.2, kyubi: 1.6, tengu: 1.6, gasha: 3.1, jorou: 1.9, shuten: 1.7, karakuri: 1.8, orochi: 3.6, hoo: 2.9, kage: 0.85 };
+  ORB_D = { ushi: 8.6, musha: 6.6, ryu: 10.5, kyubi: 7.4, tengu: 7, tanuki: 8, gasha: 12, jorou: 9.6, shuten: 8, karakuri: 7.2, orochi: 24, hoo: 13, kage: 4 },
+  ORB_Y = { ushi: 1.5, musha: 1.6, ryu: 2.2, kyubi: 1.6, tengu: 1.6, tanuki: 1.7, gasha: 3.1, jorou: 1.9, shuten: 1.7, karakuri: 1.8, orochi: 3.6, hoo: 2.9, kage: 0.85 };
 /** 左右に回れる幅(ないものは、ぐるりと回れる) */
 var ORB_LIM = { orochi: 0.55 };
 /** id の絵巻をひらく。mv: 見る技("" なら立ち姿) / ph: 段 */

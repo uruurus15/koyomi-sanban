@@ -64,6 +64,18 @@ var Atlas = class {
       return ((t.colorSpace = qi), (t.anisotropy = 8), t);
     }
   },
+  /** 高い絵から順につめる紙。えがくのは texture() のとき */
+  LazyAtlas = class extends Atlas {
+    add(t, e, n) {
+      let o = { w: t, h: e };
+      (this.Q ||= []).push([o, n]);
+      return o;
+    }
+    texture() {
+      for (let [o, n] of this.Q.sort((a, b) => b[0].h - a[0].h)) Object.assign(o, super.add(o.w, o.h, n));
+      return super.texture();
+    }
+  },
   Vd = vec(),
   Wd = new Color(),
   Am = (i) => (Array.isArray(i) ? i : (Wd.set(i), [Wd.r, Wd.g, Wd.b])),
