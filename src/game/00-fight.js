@@ -51,14 +51,16 @@ var COMBO = {
   HS = 270,
   Ld = 100,
   Fight = class {
-    constructor(t, { seed: e = 1, hp: n = 100, heals: s, gauge: r = 0, phase: o = 1, ease: lv = 1, drill: dr = "", charm: ch = "" } = {}) {
+    constructor(t, { seed: e = 1, hp: n = 100, heals: s, gauge: r = 0, phase: o = 1, ease: lv = 1, drill: dr = "", charm: ch = "", foe: fo = null, saved: sv = 0 } = {}) {
+      /* foe: 百鬼の道での、相手の手ごわさ {hp, hurt, rest} */
+      fo && (t = { ...t, hp: Math.round(t.hp * fo.hp), poise: Math.round(t.poise * sqrt(fo.hp)) });
       ((this.def = t),
-        (this.c = CHARMS[ch] || CHARMS.none),
+        (this.c = typeof ch === "object" ? ch : CHARMS[ch] || CHARMS.none),
         /* ひとつの技だけをくり返す練習。n: 出た数 / ok: 傷を受けずにすんだ数 / run: つづけて */
         (this.drill = dr && t.moves[dr] ? { id: dr, n: 0, ok: 0, run: 0, best: 0, on: 0, hit: 0 } : null),
         /* つよさ: 0 やさしい・1 ふつう・2 きびしい。受ける傷と、相手の休む間だけが変わる */
-        (this.hard = [0.6, 1, 1.35][lv] ?? 1),
-        (this.rest = [1.3, 1, 0.7][lv] ?? 1),
+        (this.hard = ([0.6, 1, 1.35][lv] ?? 1) * (fo ? fo.hurt : 1)),
+        (this.rest = ([1.3, 1, 0.7][lv] ?? 1) * (fo ? fo.rest : 1)),
         (this.by = ""),
         (this.rnd = BS(e)),
         (this.f = 0),
@@ -76,7 +78,8 @@ var COMBO = {
           st: "idle",
           t: 0,
           hp: n,
-          hpMax: 100,
+          hpMax: 100 + (this.c.hp || 0),
+          saved: sv,
           inv: 0,
           combo: 0,
           hold: 0,
@@ -85,7 +88,7 @@ var COMBO = {
           heals: s ?? 3 + (this.c.heals || 0),
           healMax: 3 + (this.c.heals || 0),
           cd: 0,
-          dodges: 2,
+          dodges: 2 + (this.c.dod || 0),
           dcd: 0,
           buf: "",
           bufT: 0,
@@ -195,7 +198,7 @@ var COMBO = {
         e.inv > 0 && e.inv--,
         e.cd > 0 && e.cd--,
         e.back > 0 && e.back--,
-        e.dcd > 0 && --e.dcd === 0 && (e.dodges = 2),
+        e.dcd > 0 && --e.dcd === 0 && (e.dodges = 2 + (this.c.dod || 0)),
         e.bufT > 0 && --e.bufT === 0 && (e.buf = ""));
       let s = t.mx || 0,
         r = t.mz || 0,
@@ -235,7 +238,7 @@ var COMBO = {
         ((e.buf = ""), (e.gauge = 0), (e.dir = this.aimDir()), this.set("special"), (e.inv = 96), (e.chg = 0), this.emit("special"));
       else if (p === "thrust" && f && e.st !== "heal" && e.cd <= 0)
         ((e.buf = ""),
-          (e.cd = HS),
+          (e.cd = HS * (this.c.cd || 1)),
           (e.dir = a > 0.2 ? atan2(s, r) : this.aimDir()),
           a > 0.2 && abs(wrapAng(e.dir - this.aimDir())) < 0.6 && (e.dir = this.aimDir()),
           (e.thit = !1),
@@ -271,8 +274,8 @@ var COMBO = {
             (l = r * 3.1),
             (e.move = a * 0.5),
             (e.dir = turn(e.dir, this.aimDir(), 0.25)),
+            CHARGE.forEach((q, i) => e.chg < q && e.chg + (this.c.chg || 1) >= q && this.emit("charged", { lv: i + 1 })),
             (e.chg += this.c.chg || 1),
-            (e.chg === CHARGE[0] || e.chg === CHARGE[1]) && this.emit("charged", { lv: e.chg === CHARGE[0] ? 1 : 2 }),
             t.hold || (e.chg >= CHARGE[0] ? ((e.lv = e.chg >= CHARGE[1] ? 2 : 1), this.set("shoot")) : this.set("idle"), (e.chg = 0)));
           break;
         case "shoot":
@@ -293,6 +296,7 @@ var COMBO = {
                 life: 80,
                 t: 0,
               }),
+              this.c.mitsu && e.lv > 1 && [-0.26, 0.26].forEach((q) => this.wisp(d + q, 34, 0)),
               this.emit("fire", { lv: e.lv }));
           }
           e.t > 22 && this.set("idle");
@@ -305,6 +309,7 @@ var COMBO = {
             v = e.t < d.hit[0][0] + 2 ? ((d.step + (e.lunge || 0)) / (d.hit[0][0] + 2)) * 60 : 0;
           this.near() > 1.1 && ((u = sin(e.dir) * v), (l = cos(e.dir) * v));
           for (let m of d.hit) e.t === m[0] && this.swing(m, e.st);
+          if (e.st === "a4" && e.t === d.hit[0][0]) for (let q = 0; q < (this.c.oibi || 0); q++) this.wisp(e.dir + (q % 2 ? 1 : -1) * (0.5 + 0.3 * q), 24, 1);
           e.t >= d.dur ? this.set("idle") : e.t > d.next && !e.hold && a > 0.3 && this.set("idle");
           break;
         }
@@ -416,6 +421,16 @@ var COMBO = {
         }
       this.emit(s ? "clash" : "miss", { st: e });
     }
+    /** お札の狐火: 小さな火をひとつ飛ばす */
+    wisp(a, dmg, home) {
+      let e = this.p;
+      this.shots.push({ own: 1, x: e.x + sin(a) * 0.9, z: e.z + cos(a) * 0.9, y: 1.1, vx: sin(a) * 22, vz: cos(a) * 22, r: 0.45, dmg, po: 5, lv: 1, life: home ? 110 : 80, t: 0, home });
+    }
+    /** お札の火の輪: 直前でよけると、まわりを焼く */
+    hiwa() {
+      this.emit("hiwa", { x: this.p.x, z: this.p.z });
+      this.near() < 4.6 && !this.b.guard && this.hurt(34 * this.c.hiwa, "tail", 8 * this.c.hiwa);
+    }
     gain(t) {
       let e = this.p,
         n = e.gauge;
@@ -429,8 +444,10 @@ var COMBO = {
       this.c.drunk && (t *= 1 + this.c.drunk * (1 - r.hp / r.hpMax));
       (r.back > 0 && e !== "tail" && ((t *= this.c.back || 1.5), (o = !0), (r.back = 0)),
         s.st === "down" && (t *= 1.4),
-        (t *= (this.c.dmg || 1) * (e === "fire" ? this.c.fire || 1 : e === "a4" && this.c.a4 ? this.c.a4 : e[0] === "a" ? this.c.staff || 1 : 1)),
+        (t *= (this.c.dmg || 1) * (e === "fire" ? this.c.fire || 1 : e === "tail" ? this.c.tail || 1 : e === "thrust" ? this.c.thrust || 1 : e === "a4" && this.c.a4 ? this.c.a4 : e[0] === "a" ? this.c.staff || 1 : 1)),
         (t = Math.round(t)));
+      n *= this.c.poise || 1;
+      e === "a4" && this.c.suck && (r.hp = min(r.hpMax, r.hp + this.c.suck));
       let a = s.phase < 3 ? this.def.hp * (1 - s.phase / 3) : 0;
       ((s.hp = max(this.drill ? a + 1 : a, s.hp - t)), (this.stats.dealt += t), this.stats.hits++, e !== "tail" && this.gain(e === "fire" ? 4 : e === "thrust" ? 8 : 4.6));
       let u = e === "a4" || e === "thrust" || o || t > 60,
@@ -475,14 +492,14 @@ var COMBO = {
         return (
           !n.just &&
             n.t <= DODGE.just + (this.c.just || 0) &&
-            ((n.just = !0), (this.slow = 44), (n.inv = 58), (n.back = 100), (n.dodges = 2), this.gain(15), this.stats.just++, this.emit("just")),
+            ((n.just = !0), (this.slow = 44), (n.inv = 58), (n.back = 100), (n.dodges = 2 + (this.c.dod || 0)), this.gain(15), this.stats.just++, this.emit("just"), this.c.hiwa && this.hiwa()),
           !1
         );
       if (n.inv > 0) return !1;
       ((t = Math.round(t * this.hard * (this.c.hurt || 1))), (n.hp = max(this.drill ? 1 : 0, n.hp - t)), (this.stats.dmg += t));
       this.drill && (this.drill.hit = 1);
-      if (n.hp <= 0 && this.c.save && !n.saved) {
-        n.saved = 1;
+      if (n.hp <= 0 && n.saved < (this.c.save || 0)) {
+        n.saved++;
         n.hp = 40;
         n.inv = 120;
         this.emit("migawari");

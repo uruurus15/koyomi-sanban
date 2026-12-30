@@ -2,17 +2,18 @@ var X3 = "koyomi-boss",
   rnd = Math.random,
   damp = (i, t, e, n) => i + (t - i) * (1 - Math.exp(-e * n)),
   dampAng = (i, t, e, n) => i + wrapAng(t - i) * (1 - Math.exp(-e * n)),
-  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1 }, rec: {}, all: 0, all0: 0, all2: 0, seen: 0, last: "ushi", wear: "beni", charm: "none", got: {} };
+  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, seen: 0, last: "ushi", wear: "beni", charm: "none", got: {} };
 try {
   let i = JSON.parse(localStorage.getItem(X3) || "{}");
   (Object.assign(Save.opt, i.opt),
     Object.assign(Save.rec, i.rec),
-    ["all", "six"].forEach((k) => ["", 0, 2].forEach((e) => (Save[k + e] = i[k + e] || 0))),
+    ["all", "six", "michi"].forEach((k) => ["", 0, 2].forEach((e) => (Save[k + e] = i[k + e] || 0))),
     WEAR[i.wear] && (Save.wear = i.wear),
     CHARMS[i.charm] && (Save.charm = i.charm),
     (Save.got = i.got || {}),
     (Save.seen = i.seen || 0),
     i.auto && Date.now() - i.auto[2] < 6e8 && (Save.auto = i.auto),
+    i.run && i.run.o && i.run.o.every((b) => BOSSES[b]) && Object.keys(i.run.got || {}).every((k) => FUDA[k]) && (Save.run = i.run),
     BOSSES[i.last] && (Save.last = i.last));
 } catch {}
 var store = () => {
@@ -32,7 +33,7 @@ var store = () => {
   locked = (i) => i === HIDDEN && leftFor() > 0,
   wearOpen = (k) => {
     let w = WEAR[k];
-    return w.of ? beaten(w.of) : w.tour ? !!(Save.six || Save.six0 || Save.six2) : !0;
+    return w.way ? max(Save.michi, Save.michi0, Save.michi2) >= w.way : w.of ? beaten(w.of) : w.tour ? !!(Save.six || Save.six0 || Save.six2) : !0;
   },
   /** お守りは、その相手に「地」か「天」で勝つともらえる */
   charmOpen = (k) => k === "none" || [0, 1, 2].some((e) => (Save.rec[recKey(CHARMS[k].of, e)] || {}).r > 1),
@@ -286,6 +287,52 @@ var practice = 0,
   CUTIN_T = 31,
   inCutin = () => mode === "fight" && !fight.over && fight.p.st === "special" && fight.p.t < CUTIN_T,
   CUTIN = 1.5;
+/** 百鬼の道: いまの一体に挑む。とちゅうでやめても、ここから続けられる */
+var isMichi = () => !!tour && tour.k === "michi",
+  KAN = ["", "一", "二", "三", "四", "五"],
+  fudaList = () => Object.keys(tour.got).map((k) => FUDA[k].ico + (tour.got[k] > 1 ? `<sup>${tour.got[k]}</sup>` : "")).join(" ");
+function michiGo(fast) {
+  let list = locked(HIDDEN) ? EVERY : [...EVERY, HIDDEN];
+  while (tour.i + 1 >= tour.o.length) tour.o.push(...michiOrder(list, tour.o[tour.o.length - 1]));
+  Save.run = JSON.parse(JSON.stringify({ ...tour, ease: Save.opt.ease }));
+  startFight(tour.o[tour.i], { fast, carry: { ...tour.c, charm: fudaSum(charmNow(), tour.got), foe: michiFoe(tour.i) } });
+}
+function michiResult(won) {
+  let e = fight.f / 60,
+    id = fight.def.id,
+    key = allKey("michi");
+  tour.t += e;
+  if (won) {
+    tour.i++;
+    let best = tour.i > Save[key],
+      kin = Object.keys(WEAR).find((k) => WEAR[k].way),
+      had = wearOpen(kin);
+    best && (Save[key] = tour.i);
+    let nw = !had && wearOpen(kin) && !Save.got[kin] && (Save.got[kin] = 1);
+    tour.pick = fudaDraw(tour.got, tour.i);
+    tour.c = { hp: fight.p.hp, heals: fight.p.heals, gauge: fight.p.gauge, saved: fight.p.saved };
+    while (tour.i >= tour.o.length) tour.o.push(...michiOrder(EVERY, tour.o[tour.o.length - 1]));
+    Save.run = JSON.parse(JSON.stringify({ ...tour, ease: Save.opt.ease }));
+    store();
+    return `<div class="big sm">${tour.i}体め　${BOSSES[id].name}をしずめた</div>${nw ? `<p class="news">着物「${WEAR[kin].name}」がふえた</p>` : ""}` + michiPick();
+  }
+  Save.run = null;
+  store();
+  let tip = (TIPS[id] || {})[fight.by],
+    n = tour.i;
+  return `<div class="big sm">${n ? `${n}体しずめて、たおれた` : "たおれた"}</div>${tip ? `<p class="tip"><b>${BOSSES[id].name}</b>${tip}</p>` : ""}<dl><dt>しずめた数</dt><dd>${n}体</dd><dt>いちばん遠くまで</dt><dd>${Save[key]}体</dd><dt>あわせた時間</dt><dd>${fmtTime(tour.t)}</dd></dl>${Object.keys(tour.got).length ? `<p class="got">${fudaList()}</p>` : ""}<div class="row"><button class="btn main" data-a="run" data-n="michi">はじめから</button><button class="btn" data-a="title">相手をえらぶ</button></div>`;
+}
+/** お札えらびの札三枚 */
+function michiPick() {
+  tour.at = performance.now();
+  return `<p class="pk">お札を一枚えらぶ</p><div class="fd">${tour.pick
+      .map((k, i) => {
+        let q = FUDA[k],
+          n = tour.got[k] || 0;
+        return `<button class="${q.kin ? "kin" : ""}${i === 0 ? " main" : ""}" data-a="fuda" data-n="${k}"><i>${q.ico}</i><b>${q.name}${n ? `<small>${KAN[n + 1]}枚め</small>` : ""}</b><span>${q.t}</span></button>`;
+      })
+      .join("")}</div><p class="nx">つぎは <b>${BOSSES[tour.o[tour.i]].name}</b><button class="btn" data-a="title">ひと休みする</button></p>`;
+}
 function startFight(i, { fast: t = !1, carry: e = null, from: pr = 0, drill: dr = "" } = {}) {
   curtain(() => {
     practice = pr;
@@ -298,16 +345,16 @@ function startFight(i, { fast: t = !1, carry: e = null, from: pr = 0, drill: dr 
       Input.clear(),
       document.body.classList.toggle("pr", !!pr),
       UI.tell.classList.remove("on"),
-      (UI.om.textContent = charmNow() === "none" ? "" : "お守り　" + CHARMS[charmNow()].name),
+      (UI.om.innerHTML = (isMichi() ? `<b>${tour.i + 1}体め</b>　` : "") + (charmNow() === "none" ? "" : (isMichi() ? "" : "お守り　") + CHARMS[charmNow()].name + "　") + (isMichi() ? fudaList() : "")),
       UI.om.classList.remove("used"),
       (UI.dr.hidden = !dr),
       dr && drillInfo(),
-      pr || record(i).n++,
+      pr || isMichi() || record(i).n++,
       store(),
       (UI.bn.textContent = s.name),
       (UI.bt.textContent = s.title),
       (UI.name.querySelector("b").textContent = s.name),
-      (UI.name.querySelector("small").textContent = s.title),
+      (UI.name.querySelector("small").textContent = (isMichi() ? `${tour.i + 1}体め　` : "") + s.title),
       (overT = 0),
       (paused = !1),
       (panel = ""),
@@ -369,7 +416,8 @@ function showResult(i) {
     e = fight.f / 60,
     n = record(t.id),
     s;
-  if (((Input.playing = !1), Input.clear(), i)) {
+  if (((Input.playing = !1), Input.clear(), isMichi())) s = michiResult(i);
+  else if (i) {
     let r = !practice && (!n.w || e < n.t),
       rk = rankOf(fight),
       seal = `<div class="rank r${rk}">${RANKS[rk]}</div>`;
@@ -415,6 +463,9 @@ var COMMANDS = {
         return `<button class="btn" data-a="run" data-n="${k}"><b>${w.name}</b><span>${L.map((x) => BOSSES[x].name).join("・")}</span><em>${b ? `いちばん早い ${fmtTime(b)}` : "まだ勝ちぬいていない"}</em></button>`;
       })
       .join("");
+    let R = Save.run,
+      mk = Save[allKey("michi")];
+    UI.tour.querySelector(".two").innerHTML += `<button class="btn way" data-a="run" data-n="michi"><b>百鬼の道</b><span>相手は順不同。勝つたびに、お札を一枚えらんで強くなる。相手も、一体ごとに手ごわくなる。どこまで行けるか。</span><em>${mk ? `いちばん遠くまで ${mk}体` : "まだ歩いていない"}</em></button>${R ? `<button class="btn cont" data-a="cont"><b>百鬼の道のつづき</b><span>${EASE[R.ease]}　${R.i + 1}体め　${BOSSES[R.o[R.i]].name}から</span></button>` : ""}`;
     show("title", "tour");
     focusOn(UI.tour.querySelector(".btn"));
   },
@@ -422,8 +473,38 @@ var COMMANDS = {
     practice = 0;
     slowly(0);
     let k = i.dataset.n;
+    if (k === "michi") {
+      tour = { k, o: [], i: 0, t: 0, d: 0, got: {}, c: {} };
+      return michiGo();
+    }
     tour = { k, o: TOURS[k].list(), i: 0, t: 0, d: 0 };
     startFight(tour.o[0]);
+  },
+  /** 百鬼の道を、とちゅうから */
+  cont: () => {
+    practice = 0;
+    slowly(0);
+    Save.opt.ease = Save.run.ease;
+    tour = JSON.parse(JSON.stringify(Save.run));
+    if (!tour.pick) return michiGo();
+    // お札をえらぶところで、やめていた
+    UI.res.innerHTML = `<div class="big sm">百鬼の道　${tour.i + 1}体めへ</div>` + michiPick();
+    panel = "won";
+    show("title", "won");
+    focusOn(UI.res.querySelector(".main"));
+  },
+  /** お札を一枚とって、つぎへ。勝ったいきおいの連打では、えらばれない */
+  fuda: (i) => {
+    let k = i.dataset.n;
+    if (!isMichi() || !tour.pick || performance.now() - tour.at < 700) return;
+    tour.pick = null;
+    tour.got[k] = (tour.got[k] || 0) + 1;
+    let q = fudaSum(charmNow(), tour.got);
+    tour.c.hp = min(100 + (q.hp || 0), tour.c.hp + 25 + (q.rest || 0) + (k === "inochi" ? 20 : 0));
+    tour.c.heals = min(3 + (q.heals || 0), tour.c.heals + 1);
+    i.classList.add("got1");
+    sfx("full", 0.8);
+    michiGo();
   },
   wear: () => {
     panel = "wear";
@@ -435,7 +516,7 @@ var COMMANDS = {
     let k = i.dataset.n;
     if (!wearOpen(k)) {
       uiSfx("back");
-      UI.wear.querySelector(".hint").textContent = WEAR[k].tour ? "「全員つづけて」を勝ちぬくと、ひらく。" : `${locked(WEAR[k].of) ? "かくれた相手" : BOSSES[WEAR[k].of].name}に勝つと、ひらく。`;
+      UI.wear.querySelector(".hint").textContent = WEAR[k].way ? `「百鬼の道」で${WEAR[k].way}体しずめると、ひらく。` : WEAR[k].tour ? "「全員つづけて」を勝ちぬくと、ひらく。" : `${locked(WEAR[k].of) ? "かくれた相手" : BOSSES[WEAR[k].of].name}に勝つと、ひらく。`;
       return;
     }
     Save.wear = k;
@@ -491,7 +572,7 @@ var COMMANDS = {
   resume: () => setPaused(!1),
   pause: () => setPaused(!0),
   retry: () => {
-    tour ? ((tour = { ...tour, i: 0, t: 0, d: 0 }), startFight(tour.o[0], { fast: !0 })) : startFight(fight.def.id, { fast: !0, from: practice, drill: fight.drill ? fight.drill.id : "" });
+    isMichi() ? COMMANDS.run({ dataset: { n: "michi" } }) : tour ? ((tour = { ...tour, i: 0, t: 0, d: 0 }), startFight(tour.o[0], { fast: !0 })) : startFight(fight.def.id, { fast: !0, from: practice, drill: fight.drill ? fight.drill.id : "" });
   },
   slow: () => (slowly(!tempo), uiSfx("page"), focusOn(UI.pause.querySelector("[data-a=slow]"))),
   drill: (i) => startFight(fight.def.id === sel || mode === "title" ? sel : fight.def.id, { fast: !0, from: +i.dataset.p, drill: i.dataset.n }),
@@ -634,8 +715,11 @@ function onEvent(i) {
   F3(i, n);
   let r = (o, a = 0) => [e.x + sin(e.dir) * o + cos(e.dir) * a, e.z + cos(e.dir) * o - sin(e.dir) * a];
   switch (i.type) {
+    case "hiwa":
+      (fx.ring(i.x, i.z, "#8ad0ff", 4.6, 0.4), fx.ring(i.x, i.z, "#3a7cff", 3.4, 0.3), fx.burst(22, { y: 0.5 }, (o, a) => ({ x: i.x + sin(a) * 0.8, z: i.z + cos(a) * 0.8, vx: sin(a) * 9, vy: 1.6 + rnd() * 2, vz: cos(a) * 9, dr: 2.2, r0: 0.6, r1: 0.1, life: 0.5, k: 4, c: STBLUE[floor(rnd() * 3)] })));
+      break;
     case "migawari":
-      UI.om.classList.add("used");
+      isMichi() || UI.om.classList.add("used");
       fx.kick(0.7);
       whiteOut = 0.3;
       fx.ring(t.x, t.z, "#ffe08a", 4, 0.5);

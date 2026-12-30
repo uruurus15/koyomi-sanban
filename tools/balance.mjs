@@ -1,9 +1,9 @@
 // 画面なしで戦いを回し、勝率・時間・技ごとの被害を調べる。
-//   node tools/balance.mjs [boss|all] [回数] [つよさ 0=やさしい 1=ふつう 2=きびしい] [お守り]
+//   node tools/balance.mjs [boss|all|michi] [回数] [つよさ 0=やさしい 1=ふつう 2=きびしい] [お守り]
 import { readFileSync, readdirSync } from "node:fs";
 const dir = new URL("../src/game/", import.meta.url).pathname;
 const src = readdirSync(dir).filter((f) => /^0/.test(f)).sort().map((f) => readFileSync(dir + f, "utf8")).join("\n");
-const G = new Function(src + "\nreturn { Fight, BOSSES, ORDER, inHazard, DODGE };")();
+const G = new Function(src + "\nreturn { Fight, BOSSES, ORDER, EXTRA, inHazard, DODGE, FUDA, fudaSum, fudaDraw, michiFoe, michiOrder };")();
 const { Fight, BOSSES, inHazard } = G;
 const [who = "all", N = 200, ease = 1, charm = ""] = process.argv.slice(2);
 
@@ -91,6 +91,33 @@ function bot(sk, r) {
     prevIn = o;
     return o;
   };
+}
+/** 百鬼の道を、たおれるまで進む */
+if (who === "michi") {
+  const { ORDER, EXTRA, fudaSum, fudaDraw, michiFoe, michiOrder } = G;
+  for (const [nm, sk] of Object.entries(SKILL)) {
+    const R = [], T = [], pick = {};
+    for (let s = 1; s <= +N; s++) {
+      const r = rng(s * 97 + 3), got = {};
+      let o = [], i = 0, t = 0, c = { hp: 100 };
+      for (; i < 40; i++) {
+        if (i >= o.length) o = o.concat(michiOrder([...ORDER, ...EXTRA], o[i - 1], r));
+        const f = new Fight(BOSSES[o[i]], { seed: s * 7919 + i, ease: +ease, charm: fudaSum(charm, got), foe: michiFoe(i), ...c }), b = bot(sk, rng(s * 31 + i));
+        while (!f.over && f.f < 60 * 420) f.step(b(f));
+        t += f.f / 60;
+        if (f.over !== "win") break;
+        const L = fudaDraw(got, i + 1, r), k = L[(r() * L.length) | 0];
+        got[k] = (got[k] || 0) + 1;
+        pick[k] = (pick[k] || 0) + 1;
+        const q = fudaSum(charm, got);
+        c = { hp: Math.min(100 + (q.hp || 0), f.p.hp + 25 + (q.rest || 0) + (k === "inochi" ? 20 : 0)), heals: Math.min(3 + (q.heals || 0), f.p.heals + 1), gauge: f.p.gauge, saved: f.p.saved };
+      }
+      R.push(i), T.push(t);
+    }
+    R.sort((a, b) => a - b);
+    console.log(`${nm.padEnd(5, "　")} 進んだ数 まん中 ${R[R.length >> 1]} (${R[0]}〜${R[R.length - 1]})  平均 ${(R.reduce((a, b) => a + b, 0) / R.length).toFixed(1)}  時間 ${(T.reduce((a, b) => a + b, 0) / T.length / 60).toFixed(1)}分`);
+  }
+  process.exit();
 }
 const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 for (const id of who === "all" ? Object.keys(BOSSES) : [who]) {

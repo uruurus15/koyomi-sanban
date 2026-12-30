@@ -475,6 +475,7 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     creak: () => sfx("creak", 1),
     chomp: () => sfx("chomp", 1.15),
     clap: () => sfx("clap", 1.1),
+    hiwa: () => sfx("flame", 0.9, 1.3),
     pool: () => sfx("drip", 0.6, 0.6),
     shard: () => sfx("jar", 0.9, 0.9 + Math.random() * 0.2),
     flare: (i) => sfx("flame", i.own ? 0.9 : 0.6, i.own ? 1.25 : 0.95 + Math.random() * 0.15),
