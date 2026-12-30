@@ -1,7 +1,7 @@
 /* かくし相手  影こよみ — 水鏡にうつった、もう一人のこよみ
    こよみと同じ大きさ、同じ杖の技。くわえて、これまでの相手の技をうつして使う。
    姿は b.d.an = [動きの名, こま] で模型へつたえる。 */
-var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha"],
+var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha", "jorou"],
   /** 打つ技の動き。ふりかぶりで止め、打つこまに合わせてふりぬく */
   KG_HIT = { a1: [8, 5], a2: [8, 5], a3: [9, 5], a4: [17, 11], thrust: [10, 7] },
   kgAn = (b, name, t, fire) => {
@@ -375,6 +375,11 @@ var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha"],
               },
             ]);
             E = T + 60;
+          } else if (c === "jorou") {
+            let n = hard ? 3 : 2,
+              a0 = f.rnd() * PI;
+            for (let k = 0; k < n; k++) ev.push([T + k * 46, (f) => (jrBlind(f, a0 + k * (n > 2 ? PI / 3 : PI / 2), 46, 16), f.emit("spin"))]);
+            E = T + n * 46 + 40;
           } else {
             let n = hard ? 8 : 5;
             for (let k = 0; k < n; k++)

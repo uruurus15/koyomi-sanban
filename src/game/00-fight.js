@@ -568,6 +568,7 @@ var COMBO = {
       let e = this.b,
         n = this.def;
       e.t += t;
+      n.tick && n.tick(this, e, t);
       let s = e.t - t;
       if (e.st === "break") {
         (e.y > 0 && n.id !== "ryu" && (e.y = max(0, e.y - 0.12)),

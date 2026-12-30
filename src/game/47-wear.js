@@ -8,6 +8,7 @@ var WEAR = {
     sakura: { name: "桜", of: "kyubi", red: [338, 0.86, 1.36], c: ["#ff9cc0", "#ffffff", "#f0802c"] },
     moegi: { name: "萌黄", of: "tengu", red: [152, 0.62, 0.8], c: ["#2c9468", "#ffffff", "#f0802c"] },
     kuro: { name: "黒紅", of: "gasha", white: [262, 0.16, 0.24], c: ["#c81c3c", "#38304a", "#f0802c"] },
+    asagi: { name: "浅葱", of: "jorou", red: [186, 0.78, 1.02], c: ["#18a0b0", "#ffffff", "#f0802c"] },
     byakko: { name: "白狐", tour: 1, hair: [36, 0.3, 1], c: ["#e8344a", "#ffffff", "#fff0dc"] },
     kage: { name: "影", of: "kage", all: 1, c: ["#4038a8", "#28243c", "#c8c4e0"] },
   },
