@@ -130,7 +130,7 @@ function resize() {
 }
 addEventListener("resize", resize);
 var sets = {},
-  MODELS = { ushi: UshiModel, musha: MushaModel, ryu: RyuModel, kyubi: KyubiModel },
+  MODELS = { ushi: UshiModel, musha: MushaModel, ryu: RyuModel, kyubi: KyubiModel, tengu: TenguModel },
   cur = null,
   sel = Save.last;
 function warmUp(i) {
@@ -150,11 +150,11 @@ function loadSet(i) {
   return (
     (t.stage.fx = fx),
     (t.b = new MODELS[i](scene)),
-    (t.b.S.uNear.value = t.nr = { ryu: 4.4, ushi: 3.4, kyubi: 3 }[i] || 2.4),
+    (t.b.S.uNear.value = t.nr = { ryu: 4.4, ushi: 3.4, kyubi: 3, tengu: 2.6 }[i] || 2.4),
     (t.tr =
       i === "musha"
         ? [new Trail(scene, "#4a78ff", "#f0f8ff", 26, 0.15)]
-        : [0, 1].map(() => new Trail(scene, { ryu: "#4ab8ff", kyubi: "#c45cff" }[i] || "#ff6a3a", "#fff2dc", 16, 0.14, 0.6))),
+        : [0, 1].map(() => new Trail(scene, { ryu: "#4ab8ff", kyubi: "#c45cff", tengu: "#7ad8c8" }[i] || "#ff6a3a", "#fff2dc", 16, 0.14, 0.6))),
     (t.gh = i === "musha" ? [0, 1, 2].map(() => new MushaModel(scene, !0)) : []),
     (t.ps = [vec(), vec()]),
     t
@@ -616,11 +616,11 @@ function onEvent(i) {
       (fx.spark(i.x, 1.1, i.z, 1.4, "#ffc060"), fx.kick(0.15));
       break;
     case "slam": {
-      let o = n === "ushi" ? (e.mv && /tobi|jishin/.test(e.mv.id) ? 0 : 3.2) : n === "musha" ? 1.4 : n === "kyubi" ? (e.mv && e.mv.id === "tobi" ? 0.6 : 2.4) : 3,
+      let o = n === "ushi" ? (e.mv && /tobi|jishin/.test(e.mv.id) ? 0 : 3.2) : n === "musha" ? 1.4 : n === "tengu" ? (e.mv && e.mv.id === "shaku" ? 2.7 : 0) : n === "kyubi" ? (e.mv && e.mv.id === "tobi" ? 0.6 : 2.4) : 3,
         [a, u] = r(o);
       (fx.kick(i.big ? 0.6 : 0.42),
         fx.dust(a, u, 20, 1.6, s.dust, 6),
-        fx.chips(a, u, 12, { ryu: "#8f9ac0", musha: "#6c7086", kyubi: "#cfd6f4" }[n] || "#7d6a74", 6),
+        fx.chips(a, u, 12, { ryu: "#8f9ac0", musha: "#6c7086", kyubi: "#cfd6f4", tengu: "#9a8c84" }[n] || "#7d6a74", 6),
         s.kick(0.8, a, u));
       break;
     }
@@ -695,7 +695,41 @@ function onEvent(i) {
       fx.dot({ x: o.x, y: o.y, z: o.z, r0: 0.4, r1: 3, life: 0.5, c: "#e0a8ff", k: 2, a: 0.4 });
       break;
     }
+    case "gust":
+      (fx.kick(0.4), gustFx(e.x, e.z, i.a, 0.62, 11.5), rumble(120, 0.4));
+      break;
+    case "flap": {
+      fx.dust(e.x, e.z, i.big ? 20 : 12, 1.4, s.dust, i.big ? 7 : 4);
+      i.big ? gustFx(e.x, e.z, 0, PI, 4.6) : fx.ring(e.x, e.z, "#9ae0cc", 3.4, 0.4);
+      break;
+    }
+    case "plume":
+      fx.burst(6, {}, () => ({ x: cur.b.hands[1].x, y: cur.b.hands[1].y, z: cur.b.hands[1].z, vx: (rnd() - 0.5) * 5, vy: rnd() * 2, vz: (rnd() - 0.5) * 5, g: 2, r0: 0.14, life: 0.7, k: 11, vr: 8, c: leaf() }));
+      break;
+    case "jingle": {
+      let o = cur.b.hands[0];
+      fx.dot({ x: o.x, y: o.y, z: o.z, r0: i.big ? 2.2 : 1.3, r1: 0.3, life: 0.3, c: "#ffe8a8", k: 5, ro: 0.4, vr: 4 });
+      fx.dot({ x: o.x, y: o.y, z: o.z, r0: 0.4, r1: i.big ? 6 : 3, life: 0.6, c: "#ffe0a0", k: 2, a: 0.7 });
+      break;
+    }
+    case "vortex":
+      (fx.kick(0.4), fx.ring(0, 0, "#9ae0cc", 9, 0.9));
+      break;
     case "gouka":
+      if (i.wind) {
+        i.outer
+          ? fx.burst(70, {}, () => {
+              let a = rnd() * TAU,
+                r = 6 + rnd() * 7;
+              return { x: sin(a) * r, y: rnd() * 3, z: cos(a) * r, vx: cos(a) * 16, vy: 3 + rnd() * 4, vz: -sin(a) * 16, dr: 1.4, g: 2, r0: 0.14 + rnd() * 0.12, life: 0.9, k: rnd() < 0.6 ? 11 : 1, vr: 12, c: rnd() < 0.7 ? leaf() : "#dcfff0" };
+            })
+          : (gustFx(0, 0, 0, PI, 8), fx.str.column(0, 0, 3.2, "#3c9484", "#e8fff0", 8), fx.ring(0, 0, "#c8f4e4", 9, 0.5));
+        for (let o = 0; o < 10; o++) {
+          let a = (o / 10) * TAU,
+            r = i.outer ? 9 : 4;
+          fx.dust(sin(a) * r, cos(a) * r, 5, 1, s.dust, 6);
+        }
+      }
       (fx.kick(0.9), (whiteOut = 0.12), s.kick(1), rumble(200, 0.6));
       break;
     case "vanish":
@@ -740,6 +774,7 @@ function onEvent(i) {
       fx.kick(0.5);
       break;
     case "inhale":
+      if (i.wind) break;
       fx.burst(26, {}, () => {
         let o = rnd() * 6.28,
           a = cur.b.mouth,
@@ -764,7 +799,7 @@ function onEvent(i) {
       let o = cur.b.head3(Je);
       fx.kick(0.4);
       for (let a = 0; a < 3; a++)
-        fx.dot({ x: o.x, y: o.y, z: o.z, r0: 0.6, r1: 7, life: 0.7, wait: a * 0.13, c: { ushi: "#ffb890", kyubi: "#e0a8ff" }[n] || "#a8d0ff", k: 2, a: 0.6 });
+        fx.dot({ x: o.x, y: o.y, z: o.z, r0: 0.6, r1: 7, life: 0.7, wait: a * 0.13, c: { ushi: "#ffb890", kyubi: "#e0a8ff", tengu: "#ffd8a0" }[n] || "#a8d0ff", k: 2, a: 0.6 });
       s.kick(0.8, e.x, e.z);
       break;
     }
@@ -858,6 +893,11 @@ function onEvent(i) {
             c: rnd() < 0.6 ? "#4a7cff" : "#8fb8ff",
           }));
         }
+      } else if (a === "stone") {
+        fx.kick(0.18);
+        fx.dust(o.x, o.z, 9, o.r * 0.5, s.dust, 5);
+        fx.chips(o.x, o.z, 8, "#9a7f6c", 6);
+        fx.ring(o.x, o.z, "#ffe0b8", o.r * 1.1, 0.3);
       } else if (a === "fox") foxBlast(o);
       else if (a === "spear") {
         for (let u = 0; u < 4; u++) {
@@ -926,7 +966,7 @@ function f8(i, t) {
     n = e.geometry.attributes.position;
   return t.fromBufferAttribute(n, floor(rnd() * n.count)).applyMatrix4(e.matrixWorld);
 }
-var PETALS = { ushi: ["#ffb8a8", "#ffd9c0", "#ff9aa8"], musha: ["#ffd6e6", "#f4ecff", "#ffb4cc"], ryu: ["#ffc4d8", "#ffe6ee", "#ff9fc0"], kyubi: ["#ffd0dc", "#fff4f8", "#f7a8c4"] },
+var PETALS = { ushi: ["#ffb8a8", "#ffd9c0", "#ff9aa8"], musha: ["#ffd6e6", "#f4ecff", "#ffb4cc"], ryu: ["#ffc4d8", "#ffe6ee", "#ff9fc0"], kyubi: ["#ffd0dc", "#fff4f8", "#f7a8c4"], tengu: ["#f2683a", "#ffb04a", "#d83a34"] },
   X2 = 0,
   Y2 = 0;
 function winFx(i) {
@@ -1079,6 +1119,9 @@ function ambient(i) {
         ? rnd() < 0.35
           ? fx.dot({ x: r, y: 0.4 + rnd() * 2, z: o, vy: 0.25, dr: 0, r0: 0.2, r1: 0.17, life: 3 + rnd() * 2, c: "#4a90ff", fl: 0.7, k: 4 })
           : fx.dot({ x: r, y: 1 + rnd() * 3, z: o, vx: 1.6, vy: -0.1, dr: 0, r0: 0.045, life: 4, c: "#e8ecff", fl: 0.9, a: 0.7 })
+        : cur.id === "tengu"
+          ? // もみじ。山の風にのって横へ流れる
+            fx.dot({ x: e.x + sin(Cam.yaw) * 7 + (rnd() - 0.5) * 22, y: e.y + rnd() * 4.5, z: e.z + cos(Cam.yaw) * 7 + (rnd() - 0.5) * 20, vx: 1.6 + rnd() * 1.4, vy: -0.7 - rnd() * 0.5, vz: (rnd() - 0.5) * 0.7, dr: 0, r0: 0.09 + rnd() * 0.06, life: 4 + rnd(), c: leaf(), k: 11, vr: (rnd() - 0.5) * 5, fl: 0.9 })
         : cur.id === "kyubi"
           ? // 雪。カメラのまわりに降らせる
             fx.dot({
@@ -1116,7 +1159,7 @@ var Ua = { x: 0, y: 0, r: 60, v: vec(), on: !0 },
   v8 = vec(0, -99, 0),
   isTall = () => scrW < scrH * 0.9,
   tb = () => (cur.id === "ryu" ? -13.2 : cur.id === "musha" ? -10.2 : -12),
-  TITLE_POSE = { ushi: "AB", musha: "BA", ryu: "CA", kyubi: "BC" },
+  TITLE_POSE = { ushi: "AB", musha: "BA", ryu: "CA", kyubi: "BC", tengu: "AC" },
   titleMood = (i, t) =>
     i > 2.2 && i < 3.9
       ? { eye: [1, 0.15], look: [-0.03, 0.2] }
@@ -1290,7 +1333,7 @@ function updateActors(i, t) {
       let b = n.x - e.x,
         S = n.z - e.z,
         M = hypot(b, S) || 1,
-        y = max(0, { ushi: 5.4, musha: 3.7, ryu: 7.4, kyubi: 4.8 }[s.id] - M),
+        y = max(0, { ushi: 5.4, musha: 3.7, ryu: 7.4, kyubi: 4.8, tengu: 4.2 }[s.id] - M),
         x = n.x + (b / M) * y,
         A = n.z + (S / M) * y,
         E = max(1, hypot(x, A) / 10.5);
@@ -1306,7 +1349,7 @@ function updateActors(i, t) {
     s.b.S.uFlashC.value.set(n.guard ? "#6fb8ff" : "#ffffff"),
     (s.em = damp(s.em ?? 1, n.st === "dead" ? -0.4 : n.st === "down" ? 0.3 : 1 + (n.phase - 1) * 0.35 + (n.st === "break" ? 1 : 0), 7, i)),
     (s.b.S.uEm.value = s.em),
-    fight.b.phase > 1 && !paused && !fight.over && n.vis > 0.5 && !s.b.tails && rnd() < 0.12 * fight.b.phase)
+    fight.b.phase > 1 && !paused && !fight.over && n.vis > 0.5 && !s.b.tails && !s.b.wings && rnd() < 0.12 * fight.b.phase)
   ) {
     let _ = s.b.head3(Je);
     fx.dot({
@@ -1318,10 +1361,11 @@ function updateActors(i, t) {
       r1: 0.2,
       life: 0.7,
       k: 4,
-      c: { ushi: "#ff4a2a", musha: "#4a78ff", kyubi: "#c050ff" }[s.id] || "#4ab0ff",
+      c: { ushi: "#ff4a2a", musha: "#4a78ff", kyubi: "#c050ff", tengu: "#ff8a3a" }[s.id] || "#4ab0ff",
     });
   }
   s.b.tails && !paused && !fight.over && tailFire(s.b, n);
+  s.id === "tengu" && !paused && !fight.over && tenguWind(s.b, n);
   n.guard &&
     rnd() < 0.5 &&
     fx.dot({ x: m.x + (rnd() - 0.5) * 2, y: rnd() * 3, z: m.z + (rnd() - 0.5) * 2, vy: 1.6, r0: 0.3, r1: 0, life: 0.5, k: 1, c: "#8fd0ff" });
@@ -1399,7 +1443,7 @@ function updateCamera(i, t) {
       h = smooth(introT / 1.5),
       f = Cam.ih;
     (cur.b.head3(Je), introT < 0.06 ? f.copy(Je) : f.lerp(Je, 1 - Math.exp(-5.5 * i)));
-    let p = lerp({ ushi: 5.2, musha: 3.6, ryu: 6.4, kyubi: 4.4 }[cur.id], { ushi: 9.4, musha: 7.4, ryu: 10.8, kyubi: 8.8 }[cur.id], h) * (r ? 1.45 : 1),
+    let p = lerp({ ushi: 5.2, musha: 3.6, ryu: 6.4, kyubi: 4.4, tengu: 4.2 }[cur.id], { ushi: 9.4, musha: 7.4, ryu: 10.8, kyubi: 8.8, tengu: 8.6 }[cur.id], h) * (r ? 1.45 : 1),
       d = r ? 0 : p * 0.13;
     (Je.set(f.x + p * lerp(0.56, 0.34, h), max(0.75, lerp(f.y - 0.5, 1.5, h)), f.z - p * 0.84),
       ln.set(f.x + d, lerp(f.y, f.y * 0.56, h) - (r ? p * 0.1 : 0), f.z),
@@ -1415,8 +1459,8 @@ function updateCamera(i, t) {
       f = sin(h),
       p = cos(h),
       d = r ? 0 : c ? 1.05 : 1.15,
-      v = c ? 4.3 : { ushi: 4.3, musha: 5, ryu: 5.6, kyubi: 5 }[cur.id] + (r ? 0.5 : 0),
-      m = { ushi: 0.92, musha: 1.18, ryu: 1.5, kyubi: 1.2 }[cur.id];
+      v = c ? 4.3 : { ushi: 4.3, musha: 5, ryu: 5.6, kyubi: 5, tengu: 5 }[cur.id] + (r ? 0.5 : 0),
+      m = { ushi: 0.92, musha: 1.18, ryu: 1.5, kyubi: 1.2, tengu: 1.2 }[cur.id];
     (!c || overT > 1.3
       ? (Je.set(o - f * v, c ? 1.35 : 1.25, a - p * v), ln.set(o - p * d, r ? (c ? 0.1 : m - 0.7) : c ? 0.95 : m, a + f * d))
       : (Je.copy(Cam.p), ln.set(n.x, 1.8, n.z)),

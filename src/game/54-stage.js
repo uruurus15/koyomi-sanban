@@ -1,6 +1,19 @@
-var STAGES = { iso: stageIso, susuki: stageSusuki, kumo: stageKumo, yuki: stageYuki },
+var STAGES = { iso: stageIso, susuki: stageSusuki, kumo: stageKumo, yuki: stageYuki, yama: stageYama },
   lT = (i) => new Color(i),
   CALM = {
+    yama: {
+      uTop: "#4a5cb0",
+      uMid: "#f0a478",
+      uLow: "#ffe2a0",
+      uCl: "#ffe4c0",
+      uCl2: "#c88a9c",
+      uGk: 1.2,
+      uCk: 0.6,
+      uStar: 0,
+      sun: "#ffd8a0",
+      sunI: 3,
+      hi: 1.6,
+    },
     yuki: {
       uTop: "#3a4aa0",
       uMid: "#d08cb8",

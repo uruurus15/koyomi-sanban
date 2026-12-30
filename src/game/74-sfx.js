@@ -293,6 +293,27 @@ defSounds("fight", {
     Mt(Vt(It(X(1.5), 1175, Se, 0.4, 0, 0.5), It(X(1.5), 1245, Se, 0.35, 0.09, 0.5), It(X(1.5), 1568, Se, 0.3, 0.18, 0.6), Ot(li(Ut(X(1), 136), 1500), 0.25, 0.7, 1.3)), 0.4),
   gouka: () =>
     Mt(Vt(Ot(li(Ut(X(1.4), 137), 1300), 0.01, 1.3, 1.5), Ot(ks(Ut(X(0.3), 138), 1800), 0.002, 0.2), ci(X(1.4), 50, 1, 0, 0.35), It(X(1.4), 1245, Se, 0.25, 0, 0.5)), 0.7),
+  // 大天狗の高笑い: 低い声が「カッ カッ カッ」と段々にのびる
+  roarT: () => {
+    let o = X(2);
+    for (let [at, f, l] of [
+      [0, 150, 0.2],
+      [0.24, 162, 0.2],
+      [0.48, 172, 0.22],
+      [0.74, 188, 1.1],
+    ]) {
+      let v = ys(Vt(en(l, f * 1.25, f * 0.9, 2, 7, 6), en(l, f * 2.5, f * 1.8, 1.1, 9, 8), We(Ut(X(l), 140 + f), 900, 0.8)), 27, 0.42);
+      v = Ot(li(v, 2100), 0.015, l * 0.96, 1.3);
+      let s = Math.floor((at * o.length) / 2);
+      for (let i = 0; i < v.length && s + i < o.length; i++) o[s + i] += v[i];
+    }
+    return Mt(o, 0.7);
+  },
+  gust: () => Mt(Vt(Ot(We(Ut(X(1.1), 141), 620, 0.6), 0.03, 1, 1.4), Ot(We(Ut(X(0.9), 142), 1700, 0.9), 0.06, 0.6, 1.6), ci(X(0.6), 62, 0.7, 0, 0.12)), 0.62),
+  flap: () => Mt(Vt(Ot(li(Ut(X(0.32), 143), 900), 0.02, 0.26, 1.4), ci(X(0.3), 74, 0.7, 0, 0.07)), 0.5),
+  jingle: () => Mt(Vt(It(X(1.3), 2093, Se, 0.5, 0, 0.35), It(X(1.3), 2349, Se, 0.45, 0.05, 0.3), It(X(1.3), 2794, Se, 0.35, 0.1, 0.4), It(X(1.3), 2093, Se, 0.4, 0.2, 0.4)), 0.34),
+  plume: () => Mt(Vt(Ot(ks(Ut(X(0.35), 144), 2300), 0.004, 0.28, 1.8), Ot(We(Ut(X(0.35), 145), 1100, 1.1), 0.01, 0.24)), 0.42),
+  vortex: () => Mt(Vt(Ot(ys(We(Ut(X(3), 146), 420, 0.5), 5, 0.45), 1.4, 2.8, 1.1), Ot(We(Ut(X(3), 147), 1300, 0.8), 2, 2.9)), 0.6),
   down: () => Mt(Vt(ci(X(1.4), 58, 1, 0, 0.25), Ot(li(Ut(X(0.9), 117), 800), 0.004, 0.8, 1.6), It(X(1.4), 330, Se, 0.5, 0, 0.5)), 0.68),
   breakk: () =>
     Mt(
@@ -308,7 +329,7 @@ function V2() {
   i && (i.state === "suspended" && i.resume(), !N3 && ((N3 = !0), O2(i, Cp(), g3())));
 }
 var sfx = (i, t = 1, e = 1) => E2(i, t, "fight", e);
-var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK" },
+var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT" },
   EV_SOUND = {
     dodge: () => sfx("dodge", 1),
     swing: (i) => sfx(i.n === "a4" ? "swing3" : "swing", 0.9, { a1: 1, a2: 1.08, a3: 0.94, a4: 0.9 }[i.n]),
@@ -343,7 +364,7 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK" },
     foxcall: (i) => sfx("foxcall", i.big ? 1 : 0.85),
     foxshot: () => sfx("foxfire", 0.75, 0.85 + Math.random() * 0.2),
     spear: () => (sfx("spear", 1.1), sfx("stones", 0.4)),
-    gouka: () => (sfx("gouka", 1.15), sfx("boom", 0.6)),
+    gouka: (i) => (i.wind ? (sfx("gust", 1.4, 0.7), sfx("boom", 0.8)) : (sfx("gouka", 1.15), sfx("boom", 0.6))),
     swipe: (i) => sfx("bigblade", i.big ? 1.1 : 0.9, 0.78),
     slam: () => {
       (sfx("slam", 1.1), sfx("stones", 0.4));
@@ -370,7 +391,12 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK" },
     },
     hiss: () => sfx("hiss", 1),
     bite: () => sfx("bite", 1.1),
-    inhale: () => sfx("inhale", 1.1),
+    inhale: (i) => (i.wind ? sfx("gust", 0.35, 1.5) : sfx("inhale", 1.1)),
+    gust: () => sfx("gust", 1.15),
+    flap: (i) => sfx("flap", i.big ? 1.2 : 0.9, i.big ? 0.8 : 1),
+    jingle: (i) => sfx("jingle", i.big ? 1 : 0.7),
+    plume: () => sfx("plume", 0.9, 0.95 + Math.random() * 0.12),
+    vortex: () => sfx("vortex", 1.2),
     beam: () => sfx("beam", 1.1),
     orb: () => sfx("orb", 0.9),
     dive: () => sfx("dive", 1.1),
@@ -393,7 +419,7 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK" },
           ? sfx("thunder", 1.4, 0.8)
           : t === "pillar"
             ? sfx("bigsplash", 0.7)
-            : t === "crack" && sfx("crack", 0.8);
+            : t === "crack" ? sfx("crack", 0.8) : t === "stone" && sfx("crack", i.q.quiet ? 0.35 : 0.6, 0.8);
     },
   },
   F3 = (i, t) => {

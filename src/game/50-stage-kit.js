@@ -1000,7 +1000,7 @@ function pine(i, t, e, n, s, r, o, a = 0.4, u = t() * TAU) {
       A = r > 1.3,
       E = (w, T, R, C, P) => {
         let z = M * C,
-          L = 0.36 * r * g * (0.35 + 0.65 * C),
+          L = 0.36 * r * g * (0.35 + 0.65 * C) * (o.fat || 1),
           I = y * C,
           N = x() * TAU,
           D = x() * 9;

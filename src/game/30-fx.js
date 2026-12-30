@@ -152,7 +152,7 @@ gl_FragColor.rgb *= kM; } }`,
     [0.2, 0.13],
     [0.44, 0],
   ],
-  y5 = { bolt: ["#2f6cf0", "#a8dcff"], ghost: ["#2f62ff", "#b8f0ff"], wave: ["#2c78c4", "#fff6ec"], foxring: ["#8a34f0", "#ffd0ff"], "": ["#ff7a4a", "#ffe9cf"] },
+  y5 = { bolt: ["#2f6cf0", "#a8dcff"], ghost: ["#2f62ff", "#b8f0ff"], wave: ["#2c78c4", "#fff6ec"], foxring: ["#8a34f0", "#ffd0ff"], gale: ["#2f9c8c", "#f4ffe8"], "": ["#ff7a4a", "#ffe9cf"] },
   RingFx = class {
     constructor(t) {
       let n = b5.length,
@@ -361,7 +361,7 @@ gl_FragColor.rgb *= kM; } }`,
   mw = ["x", "y", "z"],
   gw = `attribute vec4 iP, iC, iS, iV; varying vec2 vP, vL; varying vec4 vC; varying vec3 vS; varying float vU, vY; uniform vec4 uFc; void main(){
   vec4 m = modelViewMatrix * vec4(iP.xyz, 1.0); vec2 q = position.xy; float k = iS.y, a = iP.w, st = 1.0; vP = q; vC = iC; vS = iS.yzw; vU = iV.w;
-  if (abs(k - 1.0) < 0.5 || k > 8.5) { vec3 v = mat3(modelViewMatrix) * iV.xyz; float l = length(v.xy); if (l > 0.2) { a = atan(v.y, v.x) - 1.5707963; st = 1.0 + min(l * (k < 1.5 ? 0.16 : 0.05), k < 1.5 ? 2.6 : 0.8); if (k > 9.5) a += 3.1415927; } }
+  if (abs(k - 1.0) < 0.5 || (k > 8.5 && k < 10.5)) { vec3 v = mat3(modelViewMatrix) * iV.xyz; float l = length(v.xy); if (l > 0.2) { a = atan(v.y, v.x) - 1.5707963; st = 1.0 + min(l * (k < 1.5 ? 0.16 : 0.05), k < 1.5 ? 2.6 : 0.8); if (k > 9.5) a += 3.1415927; } }
   float c = cos(a), s = sin(a); vec2 r = vec2(q.x * c - q.y * st * s, q.x * s + q.y * st * c) * iS.x; vL = vec2(-0.42 * c + 0.9 * s, 0.42 * s + 0.9 * c); vY = iP.y + dot(viewMatrix[1].xy, r); m.xy += r;
   float pull = k > 6.5 && k < 7.5 || abs(k - 5.0) < 0.5 ? 1.3 : k > 3.5 ? min(iS.x * 0.6, 0.7) : 0.0; vC.a *= smoothstep(0.7, 1.9, -m.z); if (uFc.w > 0.0 && m.z > uFc.z + 0.15 && k < 6.5) { float df = length(m.xy / m.z - uFc.xy / uFc.z) * -uFc.z; vC.a *= smoothstep(uFc.w, uFc.w * 1.6, df - iS.x * 0.35); } // こよみの顔の前では消える
   m.xyz *= 1.0 - pull / max(-m.z, pull * 2.0 + 0.1); gl_Position = projectionMatrix * m; }`,
@@ -374,6 +374,7 @@ void main(){ vec2 p = vP; float k = vS.x, sd = vS.z, u = vU, l = length(p), A = 
     if (k < 1.5) { d = 0.15 * pow(max(0.0, 1.0 - abs(p.y)), 0.85) - abs(p.x); aa = fwidth(d) + 1e-4; A = smoothstep(0.0, aa, d); c = mix(b, hi(b) * 1.14, smoothstep(0.02, 0.045, d)); }
     else if (k < 2.5) { vec2 e = p / max(l, 1e-3); float n = vn(e * 2.3 + sd * 40.0), h = vn(vec2(l * 44.0, dot(e, vec2(1.7, 2.9)) + sd * 9.0)), w = (0.035 + 0.12 * n) * (1.15 - u); d = w - abs(l - 0.84); aa = fwidth(d) + 1e-4; A = smoothstep(0.0, aa, d) * smoothstep(u * 1.1 - 0.12, u * 1.1 + 0.02, h + 0.1) * smoothstep(-0.05, 1.3, vY); c = mix(b, hi(b) * 1.1, smoothstep(0.42, 0.56, d / max(w, 1e-3))); }
     else if (k < 3.5) { d = 0.74 - length(vec2(p.x * 1.8, p.y + 0.25 * p.x * p.x)) - 0.22 * smoothstep(0.24, 0.0, abs(p.x)) * smoothstep(0.35, 0.75, p.y); aa = fwidth(d) + 1e-4; A = smoothstep(0.0, aa, d); c = mix(b * 0.72, b * 1.08, smoothstep(-0.02, 0.02, dot(p, vL) + 0.12)); c = mix(ink * 2.0, c, smoothstep(0.05, 0.05 + aa, d)); }
+    else if (k > 10.5) { /* もみじ */ p.x /= 0.3 + 0.7 * abs(cos(uT * 3.4 + sd * 23.0)); float q = atan(p.x, p.y), tr = 1.0 - abs(fract(q * 1.1141 + 0.5) - 0.5) * 2.0, r = mix(0.24, 0.96, pow(tr, 1.25)) * (1.0 - 0.1 * abs(q)); l = length(p); d = max(r - l, min(0.05 - abs(p.x), min(-p.y, p.y + 0.95))); aa = fwidth(l) + 1e-4; A = smoothstep(0.0, aa, d); c = mix(b * 0.7, b * 1.12, smoothstep(-0.02, 0.02, dot(p, vL) + 0.05)); c = mix(b * 1.5, c, smoothstep(0.93, 0.8, tr) + step(0.75, l / r)); c = mix(ink * 1.6, c, smoothstep(0.07, 0.07 + aa, d)); }
     else if (k < 4.5 || k > 9.5) { float y = clamp(p.y * 0.5 + 0.5, 0.0005, 0.9995), t = uT * 1.25 + sd * 7.0, n1 = vn(vec2(p.x * 1.5 + sd * 31.0, p.y * 1.1 - t * 2.6)), n2 = vn(vec2(p.x * 3.4 + sd * 13.0, p.y * 2.3 - t * 4.4)), x = p.x + ((n1 - 0.5) * 1.15 + (n2 - 0.5) * 0.5) * y * y * 1.25, w = 1.34 * pow(y, 0.5) * pow(1.0 - y, 0.92); w *= 0.86 + 0.28 * n2; d = w - abs(x); float er = smoothstep(0.35, 1.0, u); d = min(d, (n2 * 0.6 + n1 * 0.5 - er * 1.15 + 0.16) * 0.7) - er * 0.05; aa = fwidth(d) + 1e-4; A = smoothstep(0.0, aa, d); float q = d - 0.16 * y; c = mix(ink * 1.6, b * 1.05, smoothstep(0.045, 0.045 + aa, d)); c = mix(c, mix(b, hi(b), 0.5) * 1.05, smoothstep(0.15, 0.15 + aa, q)); c = mix(c, hi(b) * 1.1, smoothstep(0.28, 0.28 + aa, q)); c = mix(c, vec3(1.35), smoothstep(0.385, 0.385 + aa, q)); g = smoothstep(1.0, 0.1, length(p + vec2(0.0, 0.25))) * 0.16 * (1.0 - er); A *= smoothstep(-0.12, 0.02, vY); g *= smoothstep(-0.1, 0.25, vY); }
     else if (k < 5.5) { float q = pow(abs(p.x), 0.5) + pow(abs(p.y), 0.5); d = 0.98 - q; aa = fwidth(d) + 1e-4; A = smoothstep(0.0, aa, d); c = mix(b * 1.1, hi(b) * 1.6, smoothstep(0.12, 0.12 + aa, d)); g = smoothstep(0.62, 0.0, l) * 0.3; }
     else if (k < 6.5) { float s0 = floor(sd * 97.0), m = puff(p, s0), m1 = puff(p - vL * 0.24, s0), m2 = puff(p + vL * 0.1, s0), i0 = puff(p * 1.75 + 0.22, s0 + 5.0), i1 = puff((p - vL * 0.1) * 1.75 + 0.22, s0 + 5.0);
@@ -470,7 +471,7 @@ void main(){ vec2 p = vP; float k = vS.x, sd = vS.z, u = vU, l = length(p), A = 
       for (let u of this.A) (u.clearUpdateRanges(), u.addUpdateRange(0, a * 4), (u.needsUpdate = !0));
     }
   },
-  xw = [0, 3, 3, 4, 5, 3, 6, 9, 5, 4, 5],
+  xw = [0, 3, 3, 4, 5, 3, 6, 9, 5, 4, 5, 4],
   _5 = new Map(),
   bw = (i) => {
     let t = _5.get(i);
@@ -898,6 +899,8 @@ var Hm = class {
             });
         } else if (u.kind === "fox" && !u.own) {
           this.foxfire(u, s, e);
+        } else if ((u.kind === "plume" || u.kind === "whirl") && !u.own) {
+          // 大天狗の羽根とたつまきは TenguFx がえがく
         } else if (u.kind === "wave" && o < 14) {
           let c = this.wave[o++];
           ((c.visible = !0),
@@ -1081,6 +1084,7 @@ var Hm = class {
         (this.fly = new Vm(n)),
         (this.sl = new Wm(n)),
         (this.gr = new qm(n)),
+        (this.wind = new TenguFx(n)),
         (this.num = new Xm(e)),
         (this.t = 0),
         (this.shake = 0),
@@ -1259,7 +1263,8 @@ var Hm = class {
         (this.dec.update(t, l),
         this.wav.update(t, l, e, this.dots),
         this.str.update(t, l, e, s, this.dots),
-        this.fly.update(t, l, e, this.dots, this.bolts)),
+        this.fly.update(t, l, e, this.dots, this.bolts),
+        this.wind.update(t, l, this)),
         this.dots.update(e, l),
         this.bolts.update(e, n),
         this.sl.update(e),
