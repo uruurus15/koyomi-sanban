@@ -1,8 +1,10 @@
-var BOSSES = { ushi: USHI, musha: MUSHA, ryu: RYU, kyubi: KYUBI, tengu: TENGU, gasha: GASHA },
+var BOSSES = { ushi: USHI, musha: MUSHA, ryu: RYU, kyubi: KYUBI, tengu: TENGU, gasha: GASHA, kage: KAGE },
   /** 三番勝負の順 */
   ORDER = ["ushi", "musha", "ryu"],
   /** 番外。題字の札にはならぶが、三番勝負には入らない */
-  EXTRA = ["kyubi", "tengu", "gasha"];
+  EXTRA = ["kyubi", "tengu", "gasha"],
+  /** かくし相手。ほかの六体に勝つと出てくる */
+  HIDDEN = "kage";
 var TAU = Math.PI * 2,
   { sign: sign, floor: floor, pow: pow } = Math,
   clamp = (i, t = 0, e = 1) => (i < t ? t : i > e ? e : i),

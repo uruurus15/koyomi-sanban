@@ -1,0 +1,95 @@
+/* 着物: こよみの色を着がえる。もとの絵を取っておき、赤い布・白い布・毛の色を塗りかえる。
+   相手に勝つと、ひとつずつふえる。 */
+var WEAR = {
+    beni: { name: "紅", c: ["#e8344a", "#ffffff", "#f0802c"] },
+    ai: { name: "藍", of: "ushi", red: [222, 0.92, 0.86], c: ["#2c58c8", "#ffffff", "#f0802c"] },
+    fuji: { name: "藤", of: "musha", red: [268, 0.62, 1.12], c: ["#9468d8", "#ffffff", "#f0802c"] },
+    yama: { name: "山吹", of: "ryu", red: [41, 1, 1.02], c: ["#f0a81c", "#ffffff", "#f0802c"] },
+    sakura: { name: "桜", of: "kyubi", red: [338, 0.86, 1.36], c: ["#ff9cc0", "#ffffff", "#f0802c"] },
+    moegi: { name: "萌黄", of: "tengu", red: [152, 0.62, 0.8], c: ["#2c9468", "#ffffff", "#f0802c"] },
+    kuro: { name: "黒紅", of: "gasha", white: [262, 0.16, 0.24], c: ["#c81c3c", "#38304a", "#f0802c"] },
+    byakko: { name: "白狐", tour: 1, hair: [36, 0.3, 1], c: ["#e8344a", "#ffffff", "#fff0dc"] },
+    kage: { name: "影", of: "kage", all: 1, c: ["#4038a8", "#28243c", "#c8c4e0"] },
+  },
+  wearFn = (w) => (r, g, b) => {
+    if (w.all) return kgShade(r, g, b);
+    let [h, s, l] = kgHue(r, g, b),
+      c = max(r, g, b) - min(r, g, b);
+    if (w.red && c > 0.16 && (h < 11 || h > 332)) {
+      let [H, S, L] = w.red;
+      return kgRgb(H, clamp(s * S), clamp(l * L, 0, 0.93));
+    }
+    if (w.white && (c < 0.07 || (h > 190 && h < 300 && l > 0.6)) && l > 0.42) {
+      let [H, S, L] = w.white;
+      return kgRgb(H, S, 0.04 + L * l * l);
+    }
+    if (w.hair && h >= 11 && h < 40 && c > 0.12) {
+      // 橙の毛 → 白銀。影は、うすい桃色をのこす
+      let k = smooth((l - 0.12) / 0.5);
+      return kgRgb(lerp(338, 392, k), lerp(0.22, 0.5, k), lerp(0.2, 0.93, k ** 0.7) + 0.05 * (l - 0.5));
+    }
+    return [r, g, b];
+  },
+  wearNow = "beni",
+  wearOrig = null;
+/** 影の色(st)と、ふちの色(lc)も、布に合わせる */
+function putOn(H, id) {
+  let w = WEAR[id] || WEAR.beni;
+  if (wearNow === id || (!wearOrig && w === WEAR.beni)) return;
+  wearNow = id;
+  UI.face.dataset.w = id;
+  let T = [H.T0.map, H.T0.tmap];
+  if (!wearOrig) {
+    wearOrig = { t: T.map((t) => t.image.getContext("2d").getImageData(0, 0, t.image.width, t.image.height)), g: [] };
+    let seen = new Set();
+    H.root.traverse((o) => {
+      let A = o.geometry && o.geometry.attributes;
+      if (!A || !A.lc || !A.st || seen.has(o.geometry) || !o.userData.ink) return;
+      if (o.material.map && !T.includes(o.material.map)) return;
+      seen.add(o.geometry);
+      wearOrig.g.push([A, A.lc.array.slice(), A.st.array.slice()]);
+    });
+  }
+  let plain = w === WEAR.beni,
+    f = wearFn(w);
+  T.forEach((t, i) => {
+    t.image.getContext("2d").putImageData(wearOrig.t[i], 0, 0);
+    plain ? (t.needsUpdate = !0) : kgPaint(t, f);
+  });
+  let lc = new Color();
+  for (let [A, L, S] of wearOrig.g) {
+    A.lc.array.set(L);
+    A.st.array.set(S);
+    if (!plain) {
+      let n = A.lc.count,
+        a = A.lc.array,
+        s = A.st.array;
+      for (let i = 0; i < n * 3; i += 3) {
+        lc.setRGB(a[i], a[i + 1], a[i + 2]);
+        let red = abs(s[i] - p5.red[0]) + abs(s[i + 1] - p5.red[1]) + abs(s[i + 2] - p5.red[2]) < 0.02,
+          hair = abs(s[i] - p5.hair[0]) + abs(s[i + 1] - p5.hair[1]) < 0.02;
+        if (w.all) {
+          let q = (s[i] + s[i + 1] + s[i + 2]) / 3;
+          a[i] = 0.045;
+          a[i + 1] = 0.03;
+          a[i + 2] = 0.11;
+          s[i] = q * 0.86;
+          s[i + 1] = q * 0.82;
+          s[i + 2] = min(1, q * 1.3);
+        } else if (red && w.red) {
+          let q = kgRgb(w.red[0], 0.55, 0.13);
+          lc.setRGB(...q, "srgb").toArray(a, i);
+          let m = kgRgb(w.red[0] + (w.red[0] > 180 ? 12 : -14), 0.36, 0.56);
+          s[i] = m[0];
+          s[i + 1] = m[1];
+          s[i + 2] = m[2];
+        } else if (hair && w.hair) {
+          s[i] = 0.78;
+          s[i + 1] = 0.7;
+          s[i + 2] = 0.84;
+        }
+      }
+    }
+    A.lc.needsUpdate = A.st.needsUpdate = !0;
+  }
+}

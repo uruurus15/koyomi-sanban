@@ -1189,6 +1189,7 @@ function stageKumo(i, t) {
     sky: r,
     ...o,
     fog: ["#5c6ea6", 60, 260],
+    drift: x,
     S: n,
     dust: "#aab6dc",
     ember: "#bfe2ff",

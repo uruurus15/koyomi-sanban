@@ -1,6 +1,76 @@
-var STAGES = { iso: stageIso, susuki: stageSusuki, kumo: stageKumo, yuki: stageYuki, yama: stageYama, higan: stageHigan },
+/** ひとつにまとめた舞台の形を、方角ごとに切りわける。
+    画面に入らない方角は描かず、影の絵には、影の箱に入る面だけを描く(見た目は変わらない) */
+function sectorize(root, L, N = 10, pad = 0.7) {
+  let ld = L.position.clone().normalize(),
+    lx = vec(0, 1, 0).cross(ld).normalize(),
+    ly = ld.clone().cross(lx),
+    c = L.shadow.camera,
+    a = vec(),
+    b = vec(),
+    d = vec();
+  for (let o of [...root.children]) {
+    let g = o.geometry,
+      ix = g && g.index;
+    if (!o.isMesh || !o.userData.ink || !ix || ix.count < 9e3 || o.position.lengthSq() || o.rotation.y) continue;
+    let P = g.attributes.position,
+      I = ix.array,
+      S = Array.from({ length: N }, () => [[], []]);
+    for (let i = 0; i < I.length; i += 3) {
+      a.fromBufferAttribute(P, I[i]);
+      b.fromBufferAttribute(P, I[i + 1]);
+      d.fromBufferAttribute(P, I[i + 2]);
+      let k = min(N - 1, floor((atan2(a.x + b.x + d.x, a.z + b.z + d.z) / TAU + 0.5) * N)),
+        ua = a.dot(lx),
+        ub = b.dot(lx),
+        ud = d.dot(lx),
+        va = a.dot(ly),
+        vb = b.dot(ly),
+        vd = d.dot(ly),
+        out = max(ua, ub, ud) < c.left - 0.6 || min(ua, ub, ud) > c.right + 0.6 || max(va, vb, vd) < c.bottom - 0.6 || min(va, vb, vd) > c.top + 0.6;
+      S[k][out ? 1 : 0].push(I[i], I[i + 1], I[i + 2]);
+    }
+    let hull = o.children[0];
+    for (let [near, far] of S) {
+      if (!near.length && !far.length) continue;
+      let q = new BufferGeometry(),
+        n = near.length;
+      for (let k in g.attributes) q.setAttribute(k, g.attributes[k]);
+      q.setIndex(new Ei(new Uint32Array(near.concat(far)), 1));
+      // まわりの球は、使う点だけから
+      let lo = vec(1e9, 1e9, 1e9),
+        hi = vec(-1e9, -1e9, -1e9);
+      for (let i of q.index.array) (a.fromBufferAttribute(P, i), lo.min(a), hi.max(a));
+      q.computeBoundingSphere();
+      q.boundingSphere.center.copy(lo).add(hi).multiplyScalar(0.5);
+      q.boundingSphere.radius = lo.distanceTo(hi) / 2 + pad;
+      let m = new Mesh(q, o.material);
+      // 球より引きしまった箱で、画面に入るかを見る
+      let box = { min: lo.clone().subScalar(pad), max: hi.clone().addScalar(pad) },
+        see = (fr) => fr.intersectsBox(box);
+      m.intersectsFrustum = see;
+      m.receiveShadow = o.receiveShadow;
+      m.castShadow = o.castShadow && n > 0;
+      m.customDepthMaterial = o.customDepthMaterial;
+      m.renderOrder = o.renderOrder;
+      m.userData.ink = o.userData.ink;
+      m.onBeforeShadow = () => q.setDrawRange(0, n);
+      m.onAfterShadow = () => q.setDrawRange(0, 1 / 0);
+      if (hull) {
+        let h = new Mesh(q, hull.material);
+        h.renderOrder = hull.renderOrder;
+        h.intersectsFrustum = see;
+        h.userData.rim = 1;
+        m.add(h);
+      }
+      root.add(m);
+    }
+    root.remove(o);
+  }
+}
+var STAGES = { iso: stageIso, susuki: stageSusuki, kumo: stageKumo, yuki: stageYuki, yama: stageYama, higan: stageHigan, kagami: stageKagami },
   lT = (i) => new Color(i),
   CALM = {
+    kagami: { uTop: "#5a7ae0", uMid: "#c8b8f0", uLow: "#ffe8f0", uCl: "#ffffff", uCl2: "#b8b0e0", uGk: 1.1, uCk: 0.4, uStar: 0.4, sun: "#f4f0ff", sunI: 3, hi: 1.9 },
     higan: { uTop: "#3a5aa8", uMid: "#f0a89c", uLow: "#ffe8b8", uCl: "#ffd8c8", uCl2: "#a88cb8", uGk: 1.2, uCk: 0.55, uStar: 0.2, sun: "#ffe8c8", sunI: 3, hi: 1.8 },
     yama: {
       uTop: "#4a5cb0",
@@ -78,6 +148,8 @@ var STAGES = { iso: stageIso, susuki: stageSusuki, kumo: stageKumo, yuki: stageY
         e.add(this.root),
         (this.scene = e),
         Object.assign(this, STAGES[t](this.root, n)),
+        sectorize(this.root, this.L),
+        this.drift && sectorize(this.drift, this.L, 14, 1.2),
         (this.t = 0),
         (this.S.uNear.value = 9));
     }

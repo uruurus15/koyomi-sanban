@@ -286,6 +286,17 @@ defSounds("fight", {
     let low = ys(Vt(en(1.9, 150, 96, 1.6, 6, 9), We(Ut(X(1.9), 131), 1500, 0.9)), 29, 0.5);
     return Mt(Ot(li(Vt(o, low), 4200), 0.02, 1.8, 1.3), 0.6);
   },
+  // 影こよみ: 水の鈴と、さかさまに寄せてくる息
+  roarU2: () => {
+    let a = Vt(It(X(1.8), 988, Se, 0.4, 0.3, 0.7), It(X(1.8), 1047, Se, 0.32, 0.36, 0.7), It(X(1.8), 659, Se, 0.35, 0.3, 0.9), It(X(1.8), 494, Se, 0.4, 0.32, 1.1)),
+      n = Ot(li(Ut(X(0.5), 141), 1900), 0.42, 0.06, 1.2),
+      o = X(1.9);
+    for (let i = 0; i < n.length; i++) o[i] += n[i] * 0.7;
+    for (let i = 0; i < a.length && i < o.length; i++) o[i] += a[i];
+    let g = ys(en(1.2, 210, 88, 1.4, 5, 8), 31, 0.4);
+    for (let i = 0; i < g.length; i++) o[i + 9000] !== undefined && (o[i + 9000] += g[i] * 0.55);
+    return Mt(o, 0.55);
+  },
   yelp: () => Mt(Ot(Vt(en(0.24, 620, 1080, 0.12), en(0.24, 930, 1500, 0.07), Ot(We(Ut(X(0.24), 133), 1800, 0.8), 0.01, 0.2)), 0.01, 0.2, 1.4), 0.36),
   spear: () =>
     Mt(Vt(Ot(ks(Ut(X(0.5), 134), 1700), 0.002, 0.16, 1.5), Ot(We(Ut(X(0.6), 135), 640, 0.7), 0.02, 0.5, 1.5), ci(X(0.6), 74, 1, 0.02, 0.12), It(X(0.6), 660, ur, 0.3, 0.01, 0.12)), 0.6),
@@ -340,7 +351,7 @@ function V2() {
   i && (i.state === "suspended" && i.resume(), !N3 && ((N3 = !0), O2(i, Cp(), g3())));
 }
 var sfx = (i, t = 1, e = 1) => E2(i, t, "fight", e);
-var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG" },
+var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG", kage: "roarU2" },
   EV_SOUND = {
     dodge: () => sfx("dodge", 1),
     swing: (i) => sfx(i.n === "a4" ? "swing3" : "swing", 0.9, { a1: 1, a2: 1.08, a3: 0.94, a4: 0.9 }[i.n]),
@@ -404,6 +415,15 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     bite: () => sfx("bite", 1.1),
     inhale: (i) => (i.wind ? sfx("gust", 0.35, 1.5) : i.oni ? sfx("inhale", 1.2, 0.6) : sfx("inhale", 1.1)),
     gust: () => sfx("gust", 1.15),
+    kdodge: () => sfx("dodge", 0.8, 0.86),
+    kswing: (i) => sfx(i.n === "a4" ? "swing3" : "swing", 0.95, { a1: 0.86, a2: 0.92, a3: 0.82, a4: 0.8 }[i.n]),
+    kthrust: () => sfx("dart", 1, 0.84),
+    kcharge: () => sfx("charge1", 0.75, 0.84),
+    kspecial: () => sfx("special", 1, 0.8),
+    kheal: () => sfx("heal", 0.8, 0.8),
+    kdrop: () => (sfx("yelp", 0.8, 1.1), sfx("full", 0.5, 1.4)),
+    utsushi: () => sfx("foxcall", 0.8, 1.25),
+    moon: () => sfx("glint", 0.9, 0.6),
     rattle: () => sfx("rattle", 1),
     creak: () => sfx("creak", 1),
     chomp: () => sfx("chomp", 1.15),
@@ -431,7 +451,7 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     phase: () => sfx("taiko", 1.1),
     fire0: (i) => {
       let t = i.q.look;
-      t === "fox" ? i.q.quiet || sfx("flare", 0.9, 0.8) : t === "bolt" && i.q.kind !== "ring"
+      t === "moon" ? (sfx("gouka", 1, 0.7), sfx("bigsplash", 0.7)) : t === "fox" ? i.q.quiet || sfx("flare", 0.9, 0.8) : t === "bolt" && i.q.kind !== "ring"
         ? sfx("thunder", 0.8, 0.95 + Math.random() * 0.15)
         : t === "storm"
           ? sfx("thunder", 1.4, 0.8)
