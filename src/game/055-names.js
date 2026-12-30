@@ -1,0 +1,13 @@
+/** 立つ所しだいで来る技 */
+var DRILL_POS = { ushi: "ushiro", kyubi: "harai", tengu: "tsubasa", gasha: "kakae", jorou: "harai" };
+/** 技の名まえ。練習で、ひとつだけえらんでくり返すときに使う */
+var MOVES = {
+  ushi: { nagi: "腕なぎ", tataki: "振りおろし", tsuno: "角突き", tosshin: "突進", tobi: "跳びおり", ushiro: "足ばらい", shio: "潮吹き", jishin: "地ひびき", shiobashira: "潮柱" },
+  musha: { kesa: "袈裟斬り", iai: "居合", kabuto: "兜割り", mawari: "回り斬り", zanpa: "飛ぶ斬撃", kasumi: "霞", kamae: "返しの構え", bunshin: "分身" },
+  ryu: { kami: "噛みつき", tsume: "爪", rakurai: "落雷", ibuki: "水の息", o: "尾", tenshou: "天落とし", raigyoku: "雷玉", arashi: "大嵐" },
+  kyubi: { tsume: "狐の爪", tobi: "跳びかかり", kake: "火渡り", kitsunebi: "狐火", yari: "尾の槍", harai: "尾ばらい", yomeiri: "狐の嫁入り", bakashi: "化かし", gouka: "業火" },
+  tengu: { shaku: "錫杖", uchiwa: "羽団扇", hane: "羽根ふぶき", kakko: "滑空", geta: "下駄ふみ", tsubasa: "翼ばらい", tsubute: "つぶて", kamikaze: "神風" },
+  gasha: { tataki: "手おとし", nagi: "腕なぎ", kami: "大噛み", hone: "骨の針", onibi: "鬼火", hasami: "はさみ手", kakae: "かきだし", moguri: "亡者の手", ibuki: "冥府の息" },
+  jorou: { tsuki: "脚づき", nagi: "脚なぎ", kami: "毒牙", tobi: "跳びかかり", itodama: "糸玉", sudare: "糸すだれ", hiki: "糸引き", harai: "腹おとし", kogumo: "子蜘蛛", tenjo: "天つり", itoguruma: "糸車" },
+  kage: { renda: "四つ打ち", tsuki: "突き", tame: "大狐火", nuke: "うしろ取り", kagami: "水の構え", nigiri: "おにぎり", utsushi: "影うつし", kokono: "九つの影火", suigetsu: "水月" },
+};

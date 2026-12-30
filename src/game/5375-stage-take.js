@@ -499,7 +499,7 @@ function stageTake(root, qual) {
     new RingGeometry(13.5, 60, 64, 6),
     shaderMat(
       "varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }",
-      `uniform float uT; varying vec3 vP; ${GLSL_NOISE} void main(){ vec2 p = vP.xz; float d = length(p), n = fbm(p * 0.13 + vec2(uT * 0.03, 0.0) + fbm(p * 0.26) * 0.8); float a = smoothstep(0.42, 0.62, n) * smoothstep(14.5, 21.0, d) * 0.62; gl_FragColor = vec4(vec3(0.94, 1.0, 0.9) * a, a); `,
+      `uniform float uT; varying vec3 vP; ${GLSL_NOISE} void main(){ vec2 p = vP.xz; float d = length(p), n = fbm(p * 0.13 + vec2(uT * 0.03, 0.0) + fbm(p * 0.26) * 0.8); float a = smoothstep(0.42, 0.62, n) * smoothstep(14.5, 21.0, d) * 0.62 * smoothstep(5.0, 13.0, distance(cameraPosition, vP)); gl_FragColor = vec4(vec3(0.94, 1.0, 0.9) * a, a); `,
       { uT },
       { transparent: !0, depthWrite: !1, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlpha },
     ),

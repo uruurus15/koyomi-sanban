@@ -282,16 +282,20 @@ var practice = 0,
   CUTIN_T = 31,
   inCutin = () => mode === "fight" && !fight.over && fight.p.st === "special" && fight.p.t < CUTIN_T,
   CUTIN = 1.5;
-function startFight(i, { fast: t = !1, carry: e = null, from: pr = 0 } = {}) {
+function startFight(i, { fast: t = !1, carry: e = null, from: pr = 0, drill: dr = "" } = {}) {
   curtain(() => {
     practice = pr;
-    pr && ((tour = null), (e = { phase: pr, gauge: 50 }));
+    pr && ((tour = null), (e = { phase: pr, gauge: 50, drill: dr }));
     ((sel = i), showSet(i));
     let s = BOSSES[i];
     ((fight = new Fight(s, { seed: ++J3, ease: Save.opt.ease, ...(e || {}) })),
       ng(),
       _2(),
       Input.clear(),
+      document.body.classList.toggle("pr", !!pr),
+      UI.tell.classList.remove("on"),
+      (UI.dr.hidden = !dr),
+      dr && drillInfo(),
       pr || record(i).n++,
       store(),
       (UI.bn.textContent = s.name),
@@ -335,6 +339,12 @@ function beginFight() {
         6,
       )));
 }
+/** 練習の札: 技の名まえと、よけた数 */
+function drillInfo() {
+  let d = fight.drill,
+    n = d.n - d.on;
+  UI.dr.innerHTML = `<b>${MOVES[fight.def.id][d.id]}</b>${n ? `かわした <em>${d.ok}</em>／${n}${d.run > 1 ? `　つづけて <em>${d.run}</em>` : ""}` : DRILL_POS[fight.def.id] === d.id ? (fight.def.id === "gasha" ? "ふところに立つと来る" : "うしろへまわると来る") : "くり返し練習"}`;
+}
 function tell(i, t) {
   ((UI.tell.textContent = i), UI.tell.classList.add("on"), clearTimeout(O3), (O3 = setTimeout(() => UI.tell.classList.remove("on"), t * 1e3)));
 }
@@ -374,8 +384,9 @@ function showResult(i) {
     s = `<div class="big">${o ? TOURS[tour.k].won : practice ? "練習おわり" : t.name + "に勝った"}</div>${practice || o ? "" : seal}<dl>${o ? `<dt>あわせて</dt><dd>${fmtTime(tour.t)}${a ? ' <span class="new">いちばん早い</span>' : ""}</dd><dt>受けた傷</dt><dd>${tour.d}</dd>` : `<dt>かかった時間</dt><dd>${fmtTime(e)}${r ? ' <span class="new">いちばん早い</span>' : ""}</dd><dt>受けた傷</dt><dd>${fight.stats.dmg}</dd><dt>直前でよけた</dt><dd>${fight.stats.just}回</dd>`}</dl>${news.map((x) => `<p class="news">${x}</p>`).join("")}<div class="row">${tour && !o ? `<button class="btn main" data-a="next">つぎは${BOSSES[tour.o[tour.i]].name}</button>` : o ? "" : `<button class="btn main" data-a="other" data-n="${u}">${BOSSES[u].name}に挑む</button><button class="btn" data-a="retry">もう一度</button>`}<button class="btn" data-a="title">相手をえらぶ</button></div>`;
   } else {
     let tip = (TIPS[t.id] || {})[fight.by],
-      ph = fight.b.phase;
-    s = `<div class="big">たおれた</div>${tip ? `<p class="tip"><b>つぎは</b>${tip}</p>` : ""}<dl><dt>相手の残り</dt><dd>${Math.max(1, Math.round((fight.b.hp / fight.b.hpMax) * 100))}%</dd><dt>戦った時間</dt><dd>${fmtTime(e)}</dd></dl><div class="row"><button class="btn main" data-a="retry">${tour ? TOURS[tour.k].again : "もう一度"}</button>${!tour && ph > 1 && !practice ? `<button class="btn" data-a="from" data-n="${ph}">${["", "一", "二", "三"][ph]}の段を練習</button>` : ""}${practice ? `<button class="btn" data-a="go">はじめから挑む</button>` : ""}<button class="btn" data-a="title">相手をえらぶ</button></div>`;
+      ph = fight.b.phase,
+      dk = tour ? "" : (MOVES[t.id][fight.by] ? fight.by : fight.by === "kaeshi" ? "kagami" : "");
+    s = `<div class="big">たおれた</div>${tip ? `<p class="tip"><b>つぎは</b>${tip}</p>` : ""}<dl><dt>相手の残り</dt><dd>${Math.max(1, Math.round((fight.b.hp / fight.b.hpMax) * 100))}%</dd><dt>戦った時間</dt><dd>${fmtTime(e)}</dd></dl><div class="row"><button class="btn main" data-a="retry">${tour ? TOURS[tour.k].again : "もう一度"}</button>${!tour && ph > 1 && !practice ? `<button class="btn" data-a="from" data-n="${ph}">${["", "一", "二", "三"][ph]}の段を練習</button>` : ""}${practice ? `<button class="btn" data-a="go">はじめから挑む</button>` : ""}${dk ? `<button class="btn" data-a="drill" data-n="${dk}" data-p="${ph}">「${MOVES[t.id][dk]}」だけ練習</button>` : ""}<button class="btn" data-a="title">相手をえらぶ</button></div>`;
   }
   ((UI.res.innerHTML = s),
     show("won"),
@@ -398,6 +409,7 @@ var COMMANDS = {
   },
   run: (i) => {
     practice = 0;
+    slowly(0);
     let k = i.dataset.n;
     tour = { k, o: TOURS[k].list(), i: 0, t: 0, d: 0 };
     startFight(tour.o[0]);
@@ -432,7 +444,7 @@ var COMMANDS = {
     ((panel = "opt"), refreshOpts(), show(...(paused ? ["hud"] : ["title"]), "opt"), focusOn(UI.opt.querySelector(".main")));
   },
   prac: () => {
-    ((panel = "prac"), show("title", "prac"), focusOn(UI.prac.querySelector(".main")));
+    ((panel = "prac"), refreshPrac(), show("title", "prac"), focusOn(UI.prac.querySelector(".main")));
   },
   from: (i) => startFight(sel, { fast: !0, from: +i.dataset.n }),
   ease: (i) => {
@@ -451,8 +463,10 @@ var COMMANDS = {
   resume: () => setPaused(!1),
   pause: () => setPaused(!0),
   retry: () => {
-    tour ? ((tour = { ...tour, i: 0, t: 0, d: 0 }), startFight(tour.o[0], { fast: !0 })) : startFight(fight.def.id, { fast: !0, from: practice });
+    tour ? ((tour = { ...tour, i: 0, t: 0, d: 0 }), startFight(tour.o[0], { fast: !0 })) : startFight(fight.def.id, { fast: !0, from: practice, drill: fight.drill ? fight.drill.id : "" });
   },
+  slow: () => (slowly(!tempo), uiSfx("page"), focusOn(UI.pause.querySelector("[data-a=slow]"))),
+  drill: (i) => startFight(fight.def.id === sel || mode === "title" ? sel : fight.def.id, { fast: !0, from: +i.dataset.p, drill: i.dataset.n }),
   title: () => toTitle(),
   next: () => startFight(tour.o[tour.i], { carry: { hp: min(100, fight.p.hp + 45), heals: min(3, fight.p.heals + 1), gauge: fight.p.gauge } }),
   other: (i) => startFight(i.dataset.n),
@@ -463,6 +477,22 @@ var COMMANDS = {
     ((Save.opt.inv = Save.opt.inv ? 0 : 1), store(), refreshOpts());
   },
 };
+/** ゆっくり(練習のときだけ) */
+var tempo = 0;
+function slowly(on) {
+  tempo = on ? 1 : 0;
+  UI.pause.querySelector("[data-a=slow]").textContent = "ゆっくり " + (tempo ? "入" : "切");
+}
+function refreshPrac() {
+  let lk = locked(sel),
+    m = BOSSES[sel].moves,
+    N = lk ? {} : MOVES[sel];
+  UI.prac.querySelector("h3").textContent = "練習　" + (lk ? "？？？" : BOSSES[sel].name);
+  UI.prac.querySelector(".mv").innerHTML = Object.keys(N)
+    .map((k) => `<button class="btn" data-a="drill" data-n="${k}" data-p="${max(m[k].ph || 1, 1)}">${N[k]}</button>`)
+    .join("");
+  for (let b of UI.prac.querySelectorAll("[data-a=from]")) b.disabled = lk;
+}
 function refreshWear() {
   UI.wear.querySelector(".sw").innerHTML = Object.entries(WEAR)
     .map(([k, w]) => {
@@ -564,6 +594,13 @@ function onEvent(i) {
   F3(i, n);
   let r = (o, a = 0) => [e.x + sin(e.dir) * o + cos(e.dir) * a, e.z + cos(e.dir) * o - sin(e.dir) * a];
   switch (i.type) {
+    case "drill":
+      drillInfo();
+      UI.dr.classList.remove("ok", "ng");
+      UI.dr.offsetWidth;
+      UI.dr.classList.add(i.ok ? "ok" : "ng");
+      i.ok ? sfx("full", 0.5, 1 + min(i.run, 8) * 0.05) : tell((TIPS[n] || {})[fight.drill.id] || "", 5);
+      break;
     case "hit": {
       bossFlash = max(bossFlash, i.heavy ? 0.3 : 0.2);
       let o = t.x - i.x,
@@ -573,6 +610,8 @@ function onEvent(i) {
         c = i.x + (o / u) * l,
         h = i.z + (a / u) * l,
         f = i.src === "a4" ? 1.7 : 1.2;
+      // 打たれたほうへ、びくりとずれる
+      cur.jt = [-o / u, -a / u, (i.heavy ? 0.2 : i.src === "tail" || i.src === "fire" ? 0.05 : 0.09) * (n === "gasha" ? 0.6 : 1), 0];
       (fx.spark(c, f, h, i.heavy ? 1.3 : i.src === "tail" ? 0.55 : 0.9, i.src === "thrust" || i.crit ? "#ffd050" : "#8fd4ff"),
         i.heavy && (fx.kick(0.22), fx.flash(c, f, h, 0.16, "#ffdca0"), rumble(90, 0.5)),
         fx.num.add(i.x, i.y + 0.6, i.z, i.d, i.crit ? "crit" : i.heavy ? "big" : ""));
@@ -1586,6 +1625,11 @@ function updateActors(i, t) {
     let _ = 1 - (1 - clamp(n.t / 44)) ** 3;
     ((m.x += s.kb[0] * _), (m.z += s.kb[1] * _), s.id !== "ryu" && (m.y += sin(PI * clamp(n.t / 26)) * 0.5));
   } else s.kb = null;
+  if (s.jt && !a && n.st !== "dead") {
+    let J = s.jt,
+      k = (J[3] += i);
+    k > 0.35 ? (s.jt = null) : ((k = J[2] * Math.exp(-k * 13) * cos(k * 34)), (m.x += J[0] * k), (m.z += J[1] * k));
+  }
   if (
     (s.b.update(fight, m, i, mode === "intro" ? "intro" : n.st, mode === "intro" ? max(0, introT) * 60 : n.t),
     (bossFlash *= Math.exp(-i * 13)),
@@ -1834,6 +1878,7 @@ function frame(i) {
       let l = fight.over === "win" ? 3.4 : 1.7;
       overT > l && overT - e <= l && showResult(fight.over === "win");
     }
+    tempo && practice && (e *= 0.65);
     Uc += e * 60 * Z2;
     let u = 0;
     for (; Uc >= 1 && u < 7;) {

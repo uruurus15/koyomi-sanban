@@ -51,8 +51,10 @@ var COMBO = {
   HS = 270,
   Ld = 100,
   Fight = class {
-    constructor(t, { seed: e = 1, hp: n = 100, heals: s = 3, gauge: r = 0, phase: o = 1, ease: lv = 1 } = {}) {
+    constructor(t, { seed: e = 1, hp: n = 100, heals: s = 3, gauge: r = 0, phase: o = 1, ease: lv = 1, drill: dr = "" } = {}) {
       ((this.def = t),
+        /* ひとつの技だけをくり返す練習。n: 出た数 / ok: 傷を受けずにすんだ数 / run: つづけて */
+        (this.drill = dr && t.moves[dr] ? { id: dr, n: 0, ok: 0, run: 0, best: 0, on: 0, hit: 0 } : null),
         /* つよさ: 0 やさしい・1 ふつう・2 きびしい。受ける傷と、相手の休む間だけが変わる */
         (this.hard = [0.6, 1, 1.35][lv] ?? 1),
         (this.rest = [1.3, 1, 0.7][lv] ?? 1),
@@ -424,7 +426,7 @@ var COMBO = {
       let o = !1;
       (r.back > 0 && e !== "tail" && ((t *= 1.5), (o = !0), (r.back = 0)), s.st === "down" && (t *= 1.4), (t = Math.round(t)));
       let a = s.phase < 3 ? this.def.hp * (1 - s.phase / 3) : 0;
-      ((s.hp = max(a, s.hp - t)), (this.stats.dealt += t), this.stats.hits++, e !== "tail" && this.gain(e === "fire" ? 4 : e === "thrust" ? 8 : 4.6));
+      ((s.hp = max(this.drill ? a + 1 : a, s.hp - t)), (this.stats.dealt += t), this.stats.hits++, e !== "tail" && this.gain(e === "fire" ? 4 : e === "thrust" ? 8 : 4.6));
       let u = e === "a4" || e === "thrust" || o || t > 60,
         l = this.reach(4, PI) || s;
       return (
@@ -471,7 +473,8 @@ var COMBO = {
           !1
         );
       if (n.inv > 0) return !1;
-      ((t = Math.round(t * this.hard)), (n.hp = max(0, n.hp - t)), (this.stats.dmg += t));
+      ((t = Math.round(t * this.hard)), (n.hp = max(this.drill ? 1 : 0, n.hp - t)), (this.stats.dmg += t));
+      this.drill && (this.drill.hit = 1);
       this.by = this.b.st === "break" ? "roar" : (e.mv && e.mv.id) || this.b.last;
       let s = e.push ?? atan2(n.x - e.x, n.z - e.z),
         r = e.kb ?? 6;
@@ -582,7 +585,7 @@ var COMBO = {
       }
       if (e.st === "dead") return;
       if (e.st === "idle") {
-        (n.idle(this, e, t), e.t >= e.gap && !this.over && this.choose());
+        ((this.drill && n.id !== "gasha" && DRILL_POS[n.id] === this.drill.id) || n.idle(this, e, t), e.t >= e.gap && !this.over && (this.drill ? this.repeat() : this.choose()));
         return;
       }
       let r = e.mv;
@@ -618,6 +621,31 @@ var COMBO = {
         this.emit("move", { id: t }),
         s
       );
+    }
+    /** 練習: ひとつの技をくり返す。前の技のなごりが消えてから、傷をなおして、つぎへ */
+    repeat() {
+      let t = this.b,
+        d = this.drill;
+      if (t.t < 260 && (this.haz.length || this.shots.some((s) => !s.own))) return;
+      // うしろ・ふところへの技は、そこへ入るまで待つ
+      if (DRILL_POS[this.def.id] === d.id && t.t < 1200 && !(this.def.moves[d.id].w(this.dist(), wrapAng(this.angTo() - t.dir), t.phase, this) > 1)) return;
+      this.score();
+      t.hp = this.def.hp * (1 - (t.phase - 1) / 3);
+      this.p.hp = this.p.hpMax;
+      this.p.heals = 3;
+      this.shots = this.shots.filter((s) => s.own);
+      this.haz = [];
+      d.on = 1;
+      d.n++;
+      this.begin(d.id);
+    }
+    score() {
+      let d = this.drill;
+      if (!d.on) return;
+      d.on = 0;
+      d.hit ? (d.run = 0) : (d.ok++, d.run++, (d.best = max(d.best, d.run)));
+      this.emit("drill", { ok: !d.hit, run: d.run });
+      d.hit = 0;
     }
     choose() {
       let t = this.b,
