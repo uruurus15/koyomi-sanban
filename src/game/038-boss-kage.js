@@ -1,7 +1,7 @@
 /* かくし相手  影こよみ — 水鏡にうつった、もう一人のこよみ
    こよみと同じ大きさ、同じ杖の技。くわえて、これまでの相手の技をうつして使う。
    姿は b.d.an = [動きの名, こま] で模型へつたえる。 */
-var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha", "jorou"],
+var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha", "jorou", "shuten"],
   /** 打つ技の動き。ふりかぶりで止め、打つこまに合わせてふりぬく */
   KG_HIT = { a1: [8, 5], a2: [8, 5], a3: [9, 5], a4: [17, 11], thrust: [10, 7] },
   kgAn = (b, name, t, fire) => {
@@ -380,6 +380,11 @@ var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "gasha", "jorou"],
               a0 = f.rnd() * PI;
             for (let k = 0; k < n; k++) ev.push([T + k * 46, (f) => (jrBlind(f, a0 + k * (n > 2 ? PI / 3 : PI / 2), 46, 16), f.emit("spin"))]);
             E = T + n * 46 + 40;
+          } else if (c === "shuten") {
+            // 足あとに酒がたまり、ふんだ順に火がつく
+            let n = hard ? 11 : 8;
+            for (let k = 0; k < n; k++) ev.push([T + k * 13, (f) => f.strike({ kind: "circle", on: "", x: f.p.x, z: f.p.z, r: 1.9, delay: 50, act: 6, dmg: 17, kb: 4, look: "sake", quiet: k % 2 })]);
+            E = T + n * 13 + 54;
           } else {
             let n = hard ? 8 : 5;
             for (let k = 0; k < n; k++)

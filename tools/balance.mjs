@@ -58,6 +58,13 @@ function bot(sk, r) {
         if (eta <= q.lead && (sk.just || bd > 0.3)) must = best ?? Math.atan2(p.x - b.x, p.z - b.z) + 1.5;
       }
     }
+    // 追ってくる回転からは、離れながら横へまわる
+    const fol = f.haz.find((h) => h.follow && h.dmg && h.t > -26 && h.t < h.act && f.dist() < h.r + 3.2);
+    if (fol && !plan(fol).miss) {
+      const a = Math.atan2(p.x - b.x, p.z - b.z), w = Math.hypot(p.x, p.z), c = Math.sin(a) * -p.z + Math.cos(a) * p.x > 0 ? -1 : 1;
+      run = a + c * (w > 10 ? 1.35 : 0.5);
+      if (f.dist() < fol.r + 0.5 && fol.t > -6) must = run;
+    }
     for (const s of f.shots) {
       if (s.own) continue;
       const q = plan(s), vx = s.vx, vz = s.vz, v = Math.hypot(vx, vz);

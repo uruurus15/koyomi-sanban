@@ -1,6 +1,6 @@
 /* 影こよみのかたち: こよみの模型をもう一つつくり、色をすべて夜の側へうつす。
    橙の毛は月の銀、白い衣は墨、赤い袴は藍の夜、琥珀の目は紅。 */
-var KG_COL = { ushi: "#ff7a48", musha: "#7aa4ff", ryu: "#6ae0ff", kyubi: "#d47aff", tengu: "#7affc0", gasha: "#a8ff8a", jorou: "#ff7a9c" },
+var KG_COL = { ushi: "#ff7a48", musha: "#7aa4ff", ryu: "#6ae0ff", kyubi: "#d47aff", tengu: "#7affc0", gasha: "#a8ff8a", jorou: "#ff7a9c", shuten: "#ffa050" },
   kgHue = (r, g, b) => {
     let M = max(r, g, b),
       m = min(r, g, b),

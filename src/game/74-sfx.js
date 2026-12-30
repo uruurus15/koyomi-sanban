@@ -353,6 +353,31 @@ defSounds("fight", {
     }
     return Mt(Vt(o, Ot(li(ys(Vt(en(2.1, 120, 74, 2, 4, 6), We(Ut(X(2.1), 169), 420, 1)), 24, 0.5), 1200), 0.1, 1.9, 1.2)), 0.66);
   },
+  // 酒呑童子: のどを鳴らす酒、しゃっくり、割れるつぼ、指の火打ち、腹の底からの大笑い
+  gulp: () => Mt(Vt(en(0.2, 210, 92, 1, 0, 3), Ot(li(Ut(X(0.2), 171), 700), 0.01, 0.12), ci(X(0.2), 78, 0.6, 0.02, 0.05)), 0.5),
+  hic: () => Mt(Vt(Ot(en(0.16, 190, 430, 1.4, 6, 9), 0.01, 0.13, 1.2), Ot(We(Ut(X(0.12), 172), 1200, 1), 0.002, 0.06)), 0.42),
+  jar: () => Mt(Vt(Jo(0.5, 9, (i) => It(X(0.2), 620 + ((i * 283) % 1100), Sn, 0.8, 0, 0.035), 3), Ot(ks(Ut(X(0.3), 173), 1500), 0.001, 0.12), Ot(li(Ut(X(0.6), 174), 1700), 0.02, 0.45, 1.4), ci(X(0.3), 120, 0.6, 0, 0.05)), 0.55),
+  don: () => Mt(Vt(ci(X(1.1), 58, 1.2, 0, 0.26), ci(X(1.1), 88, 0.6, 0, 0.15), It(X(0.5), 172, Sn, 0.6, 0, 0.07), Ot(li(Ut(X(0.16), 175), 1900), 0.001, 0.06)), 0.72),
+  snap: () => Mt(Vt(Ot(ks(Ut(X(0.05), 176), 2400), 0.001, 0.02), It(X(0.2), 1500, Sn, 0.8, 0, 0.02), Ot(li(ks(Ut(X(0.5), 177), 500), 2600), 0.02, 0.4, 1.8)), 0.5),
+  flame: () => Mt(Vt(Ot(li(Ut(X(0.9), 178), 1500), 0.012, 0.8, 1.6), Ot(ys(We(Ut(X(0.9), 179), 520, 0.7), 23, 0.6), 0.03, 0.8, 1.3), ci(X(0.5), 62, 0.7, 0, 0.12)), 0.6),
+  breath: () => Mt(Vt(Ot(li(Ut(X(1.9), 180), 1700), 0.08, 1.8, 1.05), Ot(ys(We(Ut(X(1.9), 181), 380, 0.6), 29, 0.55), 0.1, 1.8, 1), Ot(ks(Ut(X(1.9), 182), 2600), 0.2, 1.4)), 0.62),
+  // 「グワッ ハッ ハッ ハーッ」
+  roarS: () => {
+    let o = X(2.5);
+    for (let [at, f, l] of [
+      [0, 118, 0.42],
+      [0.44, 138, 0.2],
+      [0.68, 132, 0.2],
+      [0.92, 126, 0.22],
+      [1.18, 112, 1.25],
+    ]) {
+      let v = ys(Vt(en(l, f * 1.3, f * 0.86, 2.2, 6, 5), en(l, f * 1.96, f * 1.24, 1.5, 8, 7), en(l, f * 3.1, f * 2.1, 0.7, 12, 8), We(Ut(X(l), 183 + f), 620, 0.8)), 25, 0.5);
+      v = Ot(li(v, 1900), 0.02, l * 0.95, 1.2);
+      let s = Math.floor(at * 44100);
+      for (let i = 0; i < v.length && s + i < o.length; i++) o[s + i] += v[i];
+    }
+    return Mt(Vt(o, Ot(li(Ut(X(2.5), 184), 220), 0.1, 2.3, 1.2)), 0.74);
+  },
   gust: () => Mt(Vt(Ot(We(Ut(X(1.1), 141), 620, 0.6), 0.03, 1, 1.4), Ot(We(Ut(X(0.9), 142), 1700, 0.9), 0.06, 0.6, 1.6), ci(X(0.6), 62, 0.7, 0, 0.12)), 0.62),
   flap: () => Mt(Vt(Ot(li(Ut(X(0.32), 143), 900), 0.02, 0.26, 1.4), ci(X(0.3), 74, 0.7, 0, 0.07)), 0.5),
   jingle: () => Mt(Vt(It(X(1.3), 2093, Se, 0.5, 0, 0.35), It(X(1.3), 2349, Se, 0.45, 0.05, 0.3), It(X(1.3), 2794, Se, 0.35, 0.1, 0.4), It(X(1.3), 2093, Se, 0.4, 0.2, 0.4)), 0.34),
@@ -373,7 +398,7 @@ function V2() {
   i && (i.state === "suspended" && i.resume(), !N3 && ((N3 = !0), O2(i, Cp(), g3())));
 }
 var sfx = (i, t = 1, e = 1) => E2(i, t, "fight", e);
-var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG", jorou: "roarJ", kage: "roarU2" },
+var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG", jorou: "roarJ", shuten: "roarS", kage: "roarU2" },
   EV_SOUND = {
     dodge: () => sfx("dodge", 1),
     swing: (i) => sfx(i.n === "a4" ? "swing3" : "swing", 0.9, { a1: 1, a2: 1.08, a3: 0.94, a4: 0.9 }[i.n]),
@@ -450,6 +475,22 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     creak: () => sfx("creak", 1),
     chomp: () => sfx("chomp", 1.15),
     clap: () => sfx("clap", 1.1),
+    pool: () => sfx("drip", 0.6, 0.6),
+    shard: () => sfx("jar", 0.9, 0.9 + Math.random() * 0.2),
+    flare: (i) => sfx("flame", i.own ? 0.9 : 0.6, i.own ? 1.25 : 0.95 + Math.random() * 0.15),
+    hic: (i) => sfx("hic", i.big ? 1.1 : 0.8, (i.big ? 0.8 : 0.95) + Math.random() * 0.12),
+    stomp: () => (sfx("slam", 0.55, 1.15), sfx("stones", 0.25)),
+    don: (i) => sfx("don", i.k % 2 ? 0.9 : 1.15, i.k % 2 ? 1.12 : 0.95),
+    gulp: () => sfx("gulp", 0.9, 0.92 + Math.random() * 0.16),
+    drink: () => sfx("gulp", 1, 0.85 + Math.random() * 0.16),
+    yoi: () => (sfx("roarS", 0.7, 1.1), sfx("flame", 1, 0.8)),
+    choke: () => (sfx("bigsplash", 0.6, 1.3), sfx("hic", 1.2, 0.7)),
+    blaze: () => (sfx("breath", 1.2), sfx("boom", 0.5)),
+    toss: () => sfx("swing", 0.8, 0.8),
+    snap: () => sfx("snap", 1),
+    throw: () => (sfx("swing3", 1.1, 0.7), sfx("growl", 0.7, 1.2)),
+    catch: () => (sfx("block", 0.9, 0.8), sfx("slam", 0.4, 1.4)),
+    whirl: (i) => sfx("bigblade", 0.75, i.k === undefined ? 0.7 : 0.8 + min(i.k, 8) * 0.03),
     web: () => sfx("silkcut", 0.45, 0.7),
     webcut: () => sfx("silkcut", 0.9),
     stick: () => sfx("silkcut", 0.3, 1.5),
@@ -492,7 +533,7 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
           ? sfx("thunder", 1.4, 0.8)
           : t === "pillar"
             ? sfx("bigsplash", 0.7)
-            : t === "crack" ? sfx("crack", 0.8) : t === "bone" ? i.q.quiet || (sfx("spear", 0.9, 0.85), sfx("stones", 0.4)) : t === "grab" ? sfx("rattle", 0.5, 1.2) : t === "silk" ? i.q.quiet || i.q.sweep || (sfx("string", 1, 0.95 + Math.random() * 0.1), sfx("swing", 0.6, 1.3)) : t === "pull" ? sfx("twang", 1.1, 0.7) : t === "drip" ? sfx("drip", 0.9, 0.7) : t === "stone" && sfx("crack", i.q.quiet ? 0.35 : 0.6, 0.8);
+            : t === "crack" ? sfx("crack", 0.8) : t === "sake" ? i.q.quiet || sfx("flame", 0.7) : t === "bone" ? i.q.quiet || (sfx("spear", 0.9, 0.85), sfx("stones", 0.4)) : t === "grab" ? sfx("rattle", 0.5, 1.2) : t === "silk" ? i.q.quiet || i.q.sweep || (sfx("string", 1, 0.95 + Math.random() * 0.1), sfx("swing", 0.6, 1.3)) : t === "pull" ? sfx("twang", 1.1, 0.7) : t === "drip" ? sfx("drip", 0.9, 0.7) : t === "stone" && sfx("crack", i.q.quiet ? 0.35 : 0.6, 0.8);
     },
   },
   F3 = (i, t) => {

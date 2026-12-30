@@ -348,7 +348,7 @@ var COMBO = {
           e.t >= 92 && this.set("idle");
           break;
         case "heal":
-          (e.t === 44 && (e.heals--, (e.hp = min(e.hpMax, e.hp + 42)), this.emit("heal")),
+          (e.t === 44 && (e.heals--, (e.hp = min(e.hpMax, e.hp + 42 * (this.c.cure || 1))), this.emit("heal")),
             (u = s * 1.5),
             (l = r * 1.5),
             (e.move = a * 0.3),
@@ -426,6 +426,7 @@ var COMBO = {
         r = this.p;
       if (s.st === "break" || s.st === "dead" || this.over || s.vis < 0.5 || s.gone) return (this.emit("immune"), 0);
       let o = !1;
+      this.c.drunk && (t *= 1 + this.c.drunk * (1 - r.hp / r.hpMax));
       (r.back > 0 && e !== "tail" && ((t *= this.c.back || 1.5), (o = !0), (r.back = 0)),
         s.st === "down" && (t *= 1.4),
         (t *= (this.c.dmg || 1) * (e === "fire" ? this.c.fire || 1 : e === "a4" && this.c.a4 ? this.c.a4 : e[0] === "a" ? this.c.staff || 1 : 1)),
@@ -544,16 +545,16 @@ var COMBO = {
             if (hypot(a.x - s.x, a.z - s.z) < a.r + s.r) {
               s.life = -1;
               let u = this.hurt(s.dmg * min(1.1, a.k), s.own === 2 ? "tail" : "fire", s.po);
-              this.emit("burst", { x: s.x, z: s.z, y: s.y, lv: s.lv, own: 1, d: u });
+              this.emit("burst", { x: s.x, kd: s.kind, z: s.z, y: s.y, lv: s.lv, own: 1, d: u });
               break;
             }
         } else
           hypot(e.x - s.x, e.z - s.z) < s.r + 0.38 &&
             this.strikeP(s.dmg, { x: s.x - s.vx, z: s.z - s.vz, kb: 5 }) &&
-            ((s.life = -1), this.emit("burst", { x: s.x, z: s.z, y: s.y, lv: 1 }));
+            ((s.life = -1), this.emit("burst", { x: s.x, kd: s.kind, z: s.z, y: s.y, lv: 1 }));
         !r && hypot(s.x, s.z) > 13.5 + 5
           ? (s.life = -1)
-          : s.life <= 0 && s.life > -1 && this.emit("burst", { x: s.x, z: s.z, y: s.y, lv: 1, own: r });
+          : s.life <= 0 && s.life > -1 && this.emit("burst", { x: s.x, kd: s.kind, z: s.z, y: s.y, lv: 1, own: r });
       }
       this.shots = this.shots.filter((s) => s.life > 0);
     }
