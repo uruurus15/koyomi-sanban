@@ -1,0 +1,191 @@
+var Is = (i, t = document) => t.querySelector(i),
+  uT = {
+    attack: '<path d="M6 42 34 12M34 12l6-6M30 8l12 10M36 20c6 3 8 9 4 15M34 24c4 3 5 7 2 11"/>',
+    thrust: '<path d="M5 24h30M27 14l14 10-14 10M5 15h10M5 33h10"/>',
+    special:
+      '<path d="M24 44c-12 0-17-9-13-18 2 4 4 5 6 5-3-9 1-19 9-25-1 7 3 9 6 14 2-2 3-4 3-7 6 8 7 31-11 31Z"/><path d="M24 44c-6-3-6-9 0-15 6 6 6 12 0 15Z"/>',
+    dodge: '<path d="M10 34c10 6 25 2 28-12M38 22l-8 4M38 22l3 9M8 16h12M5 24h9"/>',
+    heal: '<path d="M24 7c5 0 18 21 18 27 0 5-8 7-18 7S6 39 6 34C6 28 19 7 24 7Z"/><path d="M16 28h16v13H16Z"/>',
+  },
+  hT = (i) =>
+    `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${uT[i]}</svg>`,
+  ACTIONS = [
+    ["heal", "おにぎり", "R", "B"],
+    ["special", "九尾の狐火", "F", "RB"],
+    ["thrust", "突き", "E", "Y"],
+    ["attack", "杖で打つ", "SPACE", "X"],
+    ["dodge", "よける", "Q", "A"],
+  ],
+  CSS = `
+:root{--ink:#1c1220;--pa:#f6ecd8;--go:#d9b36a;--re:#c8402e}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0c0812;color:var(--pa);font-family:'KB Mincho','Hiragino Mincho ProN','Yu Mincho',serif;font-weight:700;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+#ui{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);text-shadow:0 1px 3px #0009,0 0 10px #0006}#ui button,#ui input,.pan{pointer-events:auto}.scr{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}.scr.on{opacity:1;visibility:visible}.scr.pre{opacity:.01;visibility:visible}
+.num{position:fixed;left:0;top:0;font-style:normal;font-size:24px;color:#fff6df;-webkit-text-stroke:4px #2a1420;paint-order:stroke fill;opacity:0;will-change:transform;pointer-events:none;text-shadow:none}.num.big{font-size:32px;color:#ffe08a}.num.crit{font-size:42px;color:#ffd050}.num.me{color:#ff8d7a;font-size:28px}
+/* 選ぶ画面。説明の幅は、こよみの杖の火の手前まで(火の場所は画面の高さで決まるので、幅から高さのぶんを引く) */
+#title{background:linear-gradient(90deg,#0c0812d0 0,#0c0812a6 18%,#0c081270 27%,#0c081226 31.5%,#0c081200 35%),linear-gradient(0deg,#0c0812d0 0,#0c081200 17%)}#title h1{position:absolute;left:calc(4.2vw + env(safe-area-inset-left,0px));top:5vh;margin:0;font-weight:800;font-size:min(7.2vh,6.4vw);letter-spacing:.06em;line-height:1.1}#title h1 small{display:block;font-size:.34em;letter-spacing:.2em;color:var(--go);margin-bottom:.35em}
+.info{position:absolute;left:calc(4.2vw + env(safe-area-inset-left,0px));top:25vh;width:min(430px,max(21vw,calc(44.8vw - 34.5vh - env(safe-area-inset-left,0px))))}.info h2{margin:0;font-weight:800;font-size:min(7vh,46px);letter-spacing:.08em}.info h2 small{display:block;font-size:.4em;color:var(--go);letter-spacing:.14em}.info p{margin:.7em 0;font-size:min(2.5vh,17px);line-height:1.75;text-wrap:balance}.lv{color:#ff8a5a;letter-spacing:.12em;white-space:nowrap;font-size:min(2.5vh,17px)}.lv b{color:#ffffff40}.rec{font-size:min(2.3vh,15px);color:#e8dcc4;line-height:1.7}
+.cards{position:absolute;left:0;right:0;bottom:max(3.4vh,14px);display:flex;gap:min(1.4vw,16px);justify-content:center;align-items:stretch;padding:0 4vw}.card{position:relative;width:min(17.4vw,215px);padding:12px 12px 10px;border:1.5px solid #d9b36a66;background:#170e1ed9;text-align:left;transition:transform .15s,background .15s}.card b{display:block;font-size:min(3.4vh,24px);letter-spacing:.06em}.card span{font-size:min(2vh,13px);color:var(--go)}.card i{position:absolute;right:8px;top:6px;font-style:normal;color:#ffb45c;font-size:13px}.card.sel{background:#5a2230f2;border-color:#ffd98a;transform:translateY(-6px)}.card.ex{border-color:#b98aff88;background:#1c1032d9}.card.ex span{color:#d8b8ff}.card.ex.sel{background:#43226af2;border-color:#e4c4ff}.seg{position:relative;isolation:isolate;display:flex;align-items:center;margin-top:min(1.8vh,14px);font-size:min(2.3vh,15px)}.seg span{color:var(--go);margin-right:.9em}.seg span,.seg button{white-space:nowrap}.seg button{padding:.34em .95em;min-height:32px;border:1.5px solid #d9b36a66;margin-left:-1.5px;background:#170e1eb0;color:#e8dcc4}.seg button.on{background:#7a2c30;border-color:#ffd98a;color:#fff6df;z-index:1}
+.go{align-self:stretch;min-width:min(15.5vw,190px);padding:0 14px;background:linear-gradient(#d2502f,#a42c26);border:1.5px solid #ffd98a;font-size:min(4vh,28px);font-weight:800;letter-spacing:.16em}.go:hover,.btn:hover,.card:hover{filter:brightness(1.15)}.top{position:absolute;right:max(2vw,12px);top:max(3vh,12px);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.btn{padding:9px 18px;border:1.5px solid #d9b36a88;background:#170e1ed9;font-size:15px;letter-spacing:.06em;min-height:40px}.btn.main{background:linear-gradient(#d2502f,#a42c26);border-color:#ffd98a}#ui button:focus-visible,.foc{outline:3px solid #ffe7a8;outline-offset:2px}
+/* 枠 */
+.dim{position:absolute;inset:0;background:#0c0812a8;display:flex;align-items:center;justify-content:center;padding:12px}.pan{background:#1a1020f2;border:1.5px solid var(--go);box-shadow:0 0 0 5px #1a1020cc,0 20px 60px #000a;padding:22px 28px;max-width:min(900px,94vw);scrollbar-color:#d9b36a #1a1020;scrollbar-width:thin;max-height:92vh;overflow:auto;touch-action:pan-y}.pan h3{margin:0 0 .5em;font-size:28px;font-weight:800;letter-spacing:.1em;text-align:center}.pan .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:7px 8px;border-bottom:1px solid #d9b36a33;text-align:left;vertical-align:top;line-height:1.5}th{color:var(--go);white-space:nowrap;font-weight:700}td:nth-child(2){white-space:nowrap}.hint{font-size:15px;line-height:1.8;margin:.6em 0}.opt{display:grid;grid-template-columns:auto 1fr auto;gap:12px 16px;align-items:center;font-size:16px}.opt input{width:100%;accent-color:#e0743c;height:28px;touch-action:none}.opt .btn{grid-column:2/4;justify-self:start}
+#res{text-align:center}#res .big{font-size:44px;font-weight:800;letter-spacing:.12em;margin:0 0 .2em}#res dl{display:grid;grid-template-columns:auto auto;gap:6px 26px;justify-content:center;font-size:18px;margin:.8em 0}#res dt{white-space:nowrap;color:var(--go);text-align:right}#res dd{margin:0;text-align:left}.rank{display:inline-grid;place-items:center;width:1.9em;height:1.9em;margin:.1em 0 .1em;border:3px double #ffe9c8;outline:3px solid #b8321f;background:#b8321f;color:#fff3dc;font-size:38px;font-weight:800;line-height:1;transform:rotate(-5deg);animation:seal .28s .25s cubic-bezier(.2,1.5,.5,1) backwards}.rank.r3{background:#a8771c;outline-color:#a8771c}@keyframes seal{from{transform:rotate(-14deg) scale(2.4);opacity:0}}#res .tip{max-width:24em;margin:.6em auto;padding:.7em 1em;border:1px solid #d9b36a55;background:#0c081266;font-size:16px;line-height:1.75;text-align:left}#res .tip b{color:var(--go);display:block}#res .new{ white-space: nowrap; display: inline-block;color:#ffd050}#won .dim{background:none;justify-content:flex-end;padding-right:7vw}#over{background:radial-gradient(#1a081000,#0c0008d0)}
+/* 戦いの表示。自分の帯(.my)は、まん中の相手の帯(.bo)の左はしの手前で止める */
+#face{position:absolute;left:14px;top:12px;width:88px;height:88px;border-radius:50%;border:2.5px solid var(--go);background:#3a2238;overflow:hidden}#face canvas{width:100%;height:100%;display:block}.my{position:absolute;left:112px;top:20px;width:max(110px,min(280px,calc(30vw - 126px - env(safe-area-inset-left,0px))))}.bar{position:relative;height:18px;background:#160c1ad9;border:1.5px solid #f3e3c0;overflow:hidden}.bar i,.bar u{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:0 50%}.bar u{background:#fff3c8;transition:transform .5s .25s}.bar i{background:linear-gradient(#ffb257,#d9571f)}.low .bar i{background:linear-gradient(#ff7a5a,#b31d1d)}.gau{height:9px;margin-top:5px;border-color:#b8d4ff}.gau i{background:linear-gradient(#bfeaff,#3a86ff)}.gau.full i{animation:gl .5s infinite alternate}@keyframes gl{to{filter:brightness(1.7)}}.hp{position:absolute;right:6px;top:-3px;font-size:15px;line-height:20px}
+.bo{position:absolute;left:50%;top:14px;width:min(40vw,540px);transform:translateX(-50%);text-align:center}.bo b{font-size:21px;letter-spacing:.14em;font-weight:800}.bo small{font-size:13px;color:#ffd9a0;margin-right:.8em;letter-spacing:.1em}.bo .bar{height:14px;margin-top:4px}.bo .bar i{background:linear-gradient(#e8503a,#8d1530)}.bo .bar em{position:absolute;top:0;bottom:0;width:2px;background:#ffe9b8;z-index:2}.po{height:5px;margin:3px auto 0;width:62%;background:#160c1ab0;overflow:hidden}.po i{display:block;height:100%;background:#ffd66a;transform-origin:50% 50%;transform:scaleX(0)}
+#pz{position:absolute;right:14px;top:14px;width:46px;height:46px;border:1.5px solid #d9b36a88;background:#170e1e99;font-size:0}#pz:before{content:'';position:absolute;inset:14px 15px;border-left:5px solid var(--pa);border-right:5px solid var(--pa)}
+.acts{position:absolute;right:16px;bottom:16px;display:flex;gap:9px;align-items:flex-end}.act{position:relative;width:62px;height:62px;border-radius:50%;border:2px solid #f3e3c0aa;background:#170e1ea8;padding:0;display:block;overflow:visible;transition:transform .06s}.act svg{width:34px;height:34px;margin:12px auto;display:block}.act kbd{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);font:700 11px/16px system-ui,sans-serif;background:#f6ecd8;color:#2a1a28;padding:0 6px;border-radius:4px;text-shadow:none;white-space:nowrap}.act .cd{position:absolute;inset:-2px;border-radius:50%;pointer-events:none;overflow:hidden}.act .cd b{position:absolute;inset:0;background:#000a;transform:scaleY(0);transform-origin:50% 100%}.act em{position:absolute;right:-3px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:#c8402e;font:700 14px/22px system-ui,sans-serif;text-align:center;text-shadow:none}.act.off{opacity:.45}.act.rdy{border-color:#9fe0ff;box-shadow:0 0 16px #4aa8ff;color:#d8f4ff}.act.dn{transform:scale(.88);background:#5a2230d0}
+#base{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid #f3e3c066;background:#170e1e55;display:none;pointer-events:none}#base.on{display:block}#base:before{content:''}#nub{position:absolute;left:33px;top:33px;width:42px;height:42px;border-radius:50%;background:#f3e3c0aa}
+#tell{position:absolute;left:16px;bottom:16px;text-align:left;font-size:17px;line-height:1.7;opacity:0;transition:opacity .3s;background:#170e1ea8;padding:6px 18px;max-width:min(46vw,460px)}#tell.on{opacity:1}#name{position:absolute;left:6vw;bottom:15vh;opacity:0;transform:translateX(-30px);transition:.5s}#name.on{opacity:1;transform:none}#name small{display:block;font-size:22px;color:#ffd9a0;letter-spacing:.2em}#name b{font-size:min(13vh,10vw);font-weight:800;letter-spacing:.12em;line-height:1.15}#skip{position:absolute;right:20px;bottom:20px;font-size:14px;opacity:.8}
+#hud:before{content:"";position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(#0c081299,#0c081200);z-index:-1}#hud{inset:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+#hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,#a0100000 48%,#b01810c0 100%)}#cur{position:fixed;inset:0;background:#0c0812;pointer-events:none;transition:opacity .35s;z-index:9}#cur.off{opacity:0}#cur.off span{visibility:hidden}#cur span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);letter-spacing:.2em}
+body[data-mode=touch] .ms{display:none}body[data-mode=touch] .acts{right:0;bottom:0;width:236px;height:216px}body[data-mode=touch] .act{position:absolute;pointer-events:auto}body[data-mode=touch] .act kbd{display:none}body[data-mode=touch] .act[data-k=attack]{width:92px;height:92px;right:18px;bottom:20px}body[data-mode=touch] .act[data-k=attack] svg{width:50px;height:50px;margin:19px auto}body[data-mode=touch] .act[data-k=dodge]{width:72px;height:72px;right:120px;bottom:14px}body[data-mode=touch] .act[data-k=dodge] svg{margin:17px auto}body[data-mode=touch] .act[data-k=thrust]{right:104px;bottom:96px}body[data-mode=touch] .act[data-k=special]{right:30px;bottom:124px}body[data-mode=touch] .act[data-k=heal]{right:178px;bottom:92px;width:50px;height:50px}body[data-mode=touch] .act[data-k=heal] svg{width:28px;height:28px;margin:9px auto}
+@media (max-height:520px){#tell{bottom:auto;top:84px;font-size:14px}.info{top:calc(16.5vh + 8px)}.info p{line-height:1.45;margin:.3em 0;font-size:12.5px}.rec,.lv{font-size:12px}.rec{line-height:1.4}.card{padding:7px 10px}.card b{font-size:17px}.card span{font-size:11px}.go{font-size:19px}.opt{gap:4px 14px;font-size:14px}.opt input{height:22px}.opt .btn{min-height:30px;padding:3px 14px;font-size:13px}.seg{margin-top:5px;font-size:12px}.seg button{min-height:28px;padding:.1em .8em}.rank{font-size:24px}#res .tip{font-size:13px;margin:.3em auto;padding:.4em .8em;line-height:1.5}#face{width:60px;height:60px;left:10px;top:8px}.my{left:78px;top:11px;width:max(84px,min(280px,calc(31vw - 88px - env(safe-area-inset-left,0px))))}.bo b{font-size:16px}.bo{top:6px;width:38vw}.bar{height:15px}.hp{font-size:12px;line-height:17px}.bo .bar{height:11px}#pz{width:40px;height:40px;top:8px;right:10px}#pz:before{inset:11px 12px}.pan{padding:14px 18px}.pan h3{font-size:21px}#res .big{font-size:30px}#res dl{font-size:15px;margin:.3em 0}.pan .row{margin-top:9px}.pan h3{margin-bottom:.1em}table{font-size:13px}td,th{padding:4px 6px}}
+@media (max-height:330px){.info{top:calc(16.5vh + 5px)}.info p{font-size:11.5px;line-height:1.4;margin:.2em 0}.rec,.lv{font-size:11px;line-height:1.3}}
+@media (max-aspect-ratio:9/10){#title{background:linear-gradient(0deg,#0c0812f2 0,#0c0812b8 34%,#0c081200 50%,#0c081200 82%,#0c081280 100%)}#title h1{top:74px;font-size:9.4vw}.info{top:auto;bottom:calc(236px + 2vh);left:5vw;width:90vw}.info h2{font-size:9vw}.info p{font-size:14px;line-height:1.6}.cards{flex-wrap:wrap;gap:8px}.card{width:calc((100% - 8px)/2);padding:8px 10px}.card.sel{transform:none}.seg{font-size:14px;margin-top:8px}.card b{font-size:18px}.card span{font-size:11px}.go{width:100%;height:54px;order:9;font-size:22px}.top .btn{padding:7px 11px;font-size:13px}.my{width:38vw}#face{width:66px;height:66px}.my{left:88px;top:16px}.bo{top:94px;width:88vw}#pz{top:18px}#won .dim{justify-content:center;align-items:flex-end;padding:0 12px 5vh}#tell{bottom:auto;top:176px;left:4vw;font-size:15px;max-width:92vw}}
+`,
+  HTML = `<div id="hurt"></div><div id="nums"></div>
+<section class="scr" id="title"><h1><small>小狐こよみの</small>三番勝負</h1><div class="info"></div><div class="top"><button class="btn" data-a="all">三番つづけて</button><button class="btn" data-a="prac">練習</button><button class="btn" data-a="how">操作</button><button class="btn" data-a="opt">設定</button></div>
+<div class="cards">${[...ORDER, ...EXTRA].map((i) => `<button class="card${EXTRA.includes(i) ? " ex" : ""}" data-b="${i}"><span>${BOSSES[i].title}</span><b>${BOSSES[i].name}</b><i></i></button>`).join("")}<button class="go" data-a="go">挑む</button></div></section>
+<section class="scr" id="hud"><div id="face"><canvas width="176" height="176"></canvas></div><div class="my"><div class="bar"><u></u><i></i><span class="hp"></span></div><div class="bar gau"><i></i></div></div><div class="bo"><small></small><b></b><div class="bar"><u></u><i></i><em style="left:33.33%"></em><em style="left:66.66%"></em></div><div class="po"><i></i></div></div><button id="pz" data-a="pause">とめる</button>
+<div class="acts">${ACTIONS.map(([i, t, e]) => `<button class="act" data-k="${i}" aria-label="${t}" tabindex="-1">${hT(i)}<span class="cd"><b></b></span>${i === "heal" ? "<em></em>" : ""}<kbd>${e}</kbd></button>`).join("")}</div><div id="tell"></div></section>
+<section class="scr" id="intro"><div id="name"><small></small><b></b></div><div id="skip">ボタンを押すと始まる</div></section>
+<section class="scr" id="pause"><div class="dim"><div class="pan"><h3>ひと休み</h3><div class="row"><button class="btn main" data-a="resume">つづける</button><button class="btn" data-a="retry">はじめから</button><button class="btn" data-a="how">操作</button><button class="btn" data-a="opt">設定</button><button class="btn" data-a="title">相手をえらぶ</button></div></div></div></section>
+<section class="scr" id="won"><div class="dim"><div class="pan" id="res"></div></div></section>
+<section class="scr" id="how"><div class="dim"><div class="pan"><h3>操作</h3><div class="tb"></div><div class="row"><button class="btn main" data-a="close">とじる</button></div></div></div></section>
+<section class="scr" id="prac"><div class="dim"><div class="pan"><h3>練習</h3><p class="hint">えらんだ段から、すぐに始まる。青い帯は半分たまっている。記録には、のこらない。</p><div class="row"><button class="btn main" data-a="from" data-n="1">一の段</button><button class="btn" data-a="from" data-n="2">二の段</button><button class="btn" data-a="from" data-n="3">三の段</button><button class="btn" data-a="close">とじる</button></div></div></div></section>
+<section class="scr" id="opt"><div class="dim"><div class="pan"><h3>設定</h3><div class="opt"><label for="o1">音楽</label><input id="o1" type="range" min="0" max="10" data-o="mus"><span></span><label for="o2">効果音</label><input id="o2" type="range" min="0" max="10" data-o="se"><span></span><label for="o3">画面のゆれ</label><input id="o3" type="range" min="0" max="10" data-o="shake"><span></span><label for="o4">見まわす速さ</label><input id="o4" type="range" min="2" max="20" data-o="look"><span></span><span>画質</span><button class="btn" data-a="q"></button><span>上下の向き</span><button class="btn" data-a="inv"></button><span class="ms">マウス</span><button class="btn ms" data-a="mouse"></button><span>ふるえ</span><button class="btn" data-a="vib"></button></div><div class="row"><button class="btn main" data-a="close">とじる</button></div></div></div></section>
+<div id="base"><div id="nub"></div></div>`,
+  KEYNAMES = {
+    key: ["W A S D ／ 矢印", "SPACE", "SPACE を長押しして放す", "Q", "E", "F", "R", "ドラッグ", "ESC"],
+    pad: ["左スティック", "X", "X を長押しして放す", "A", "Y", "RB", "B", "右スティック", "START"],
+    touch: [
+      "画面の左をなぞる",
+      "杖のボタン",
+      "杖のボタンを長押しして放す",
+      "身をかわすボタン",
+      "矢印のボタン",
+      "炎のボタン",
+      "おにぎりのボタン",
+      "画面の右をなぞる",
+      "右上のボタン",
+    ],
+  },
+  HOWTO = [
+    ["歩く", ""],
+    ["杖で打つ", "4回までつながる。4回めがいちばん重い。"],
+    ["狐火を飛ばす", "長くためるほど大きい。ためながら歩ける。"],
+    ["よける", "当たる直前によけると、相手の動きがゆっくりになり、つぎの一撃が強くなる。つづけて2回まで。"],
+    ["突き", "相手のそばまで一気にとびこむ。使ったあと、少し待つ。"],
+    ["九尾の狐火", "青い帯がたまると使える。あいだは傷を受けない。"],
+    ["おにぎりを食べる", "体力がもどる。3個まで。食べているあいだに打たれると、もどらない。"],
+    ["見まわす", ""],
+    ["とめる", ""],
+  ],
+  MOUSENAMES = { 1: "SPACE ／ 左ボタン", 2: "SPACE ／ 左ボタンを長押しして放す", 3: "Q ／ 右ボタン", 4: "E ／ まん中のボタン", 7: "（自動で相手を向く）" },
+  howTable = (i) =>
+    `<table>${HOWTO.map(([t, e], n) => `<tr><th>${t}</th><td>${(i === "key" && Input.mouse && MOUSENAMES[n]) || KEYNAMES[i][n]}</td><td>${e}</td></tr>`).join("")}</table><p class="hint">地面が赤くなった所に、攻撃が来る。相手の体力は三つに分かれていて、一つけずるたびに攻めがはげしくなる。名前の下の黄色い帯がいっぱいになると、相手はしばらく倒れる。</p>`,
+  fmtTime = (i) => `${Math.floor(i / 60)}分${String(Math.floor(i % 60)).padStart(2, "0")}秒`,
+  UI = {};
+function buildUI() {
+  let i = document.createElement("style");
+  ((i.textContent = CSS), document.head.append(i));
+  let t = document.getElementById("ui");
+  t.innerHTML = HTML;
+  for (let e of ["title", "hud", "intro", "pause", "won", "how", "opt", "prac", "hurt", "nums", "face", "tell", "name", "base", "nub", "res"])
+    UI[e] = document.getElementById(e);
+  ((UI.my = Is(".my")),
+    (UI.hp = Is(".my .bar i")),
+    (UI.hp2 = Is(".my .bar u")),
+    (UI.hpt = Is(".hp")),
+    (UI.ga = Is(".gau")),
+    (UI.gi = Is(".gau i")),
+    (UI.bn = Is(".bo b")),
+    (UI.bt = Is(".bo small")),
+    (UI.bh = Is(".bo .bar i")),
+    (UI.bh2 = Is(".bo .bar u")),
+    (UI.po = Is(".po i")),
+    (UI.act = Object.fromEntries([...document.querySelectorAll(".act")].map((e) => [e.dataset.k, e]))),
+    (UI.ho = Is(".act em")),
+    (UI.info = Is(".info")),
+    (UI.cards = [...document.querySelectorAll(".card")]));
+}
+var show = (...i) => {
+  for (let t of ["title", "hud", "intro", "pause", "won", "how", "opt", "prac"]) UI[t].classList.toggle("on", i.includes(t));
+};
+function labelKeys(i) {
+  for (let [t, , e, n] of ACTIONS) UI.act[t].querySelector("kbd").textContent = i === "pad" ? n : e;
+}
+var gT = Ux(),
+  a3 = 0,
+  Ic = {},
+  z0 = (i, t, e) => {
+    Ic[i] !== t && ((Ic[i] = t), e(t));
+  };
+function y2(i) {
+  if ((UI.hud.classList.toggle("pre", i), !i)) {
+    _2();
+    return;
+  }
+  for (let e of [UI.hp, UI.hp2, UI.bh, UI.bh2]) e.style.transform = "scaleX(.937)";
+  ((UI.gi.style.transform = "scaleX(.371)"), (UI.po.style.transform = "scaleX(.371)"));
+  let t = UI.act.thrust;
+  (t.classList.add("off"), (t.querySelector(".cd b").style.transform = "scaleY(.537)"));
+}
+function _2() {
+  Ic = {};
+}
+function updateHud(i, t, e, n) {
+  let s = i.p,
+    r = i.b;
+  if (
+    (z0("hp", s.hp, (o) => {
+      let a = `scaleX(${o / 100})`;
+      ((UI.hp.style.transform = a), (UI.hp2.style.transform = a), (UI.hpt.textContent = o), UI.my.classList.toggle("low", o <= 30));
+    }),
+    z0("ga", Math.round(s.gauge), (o) => {
+      ((UI.gi.style.transform = `scaleX(${o / 100})`),
+        UI.ga.classList.toggle("full", o >= 100),
+        UI.act.special.classList.toggle("rdy", o >= 100),
+        UI.act.special.classList.toggle("off", o < 100));
+    }),
+    z0("bh", r.hp, (o) => {
+      let a = `scaleX(${o / r.hpMax})`;
+      ((UI.bh.style.transform = a), (UI.bh2.style.transform = a));
+    }),
+    z0("po", Math.round((r.poise / r.poiseMax) * 50), (o) => {
+      UI.po.style.transform = `scaleX(${o / 50})`;
+    }),
+    z0("he", s.heals, (o) => {
+      ((UI.ho.textContent = o), UI.act.heal.classList.toggle("off", !o));
+    }),
+    z0("cd", Math.ceil(s.cd / 6), (o) => {
+      (UI.act.thrust.classList.toggle("off", o > 0), (UI.act.thrust.querySelector(".cd b").style.transform = `scaleY(${o / 45})`));
+    }),
+    z0("do", s.dodges, (o) => UI.act.dodge.classList.toggle("off", !o)),
+    (a3 += t * 60),
+    (Ic.fa = (Ic.fa || 0) + t) > 0.05)
+  ) {
+    Ic.fa = 0;
+    let o = Is("canvas", UI.face),
+      a = o.getContext("2d");
+    (a.setTransform(1, 0, 0, 1, 0, 0),
+      a.clearRect(0, 0, 176, 176),
+      a.save(),
+      Gx(a, gT, {
+        x: 84,
+        y: 232,
+        scale: 7.2,
+        f: Math.floor(a3),
+        cx: 0.35,
+        sy: 0.9,
+        staff: !1,
+        every: 3,
+        low: s.hp <= 30,
+        mood: s.hp <= 0 ? "down" : e ? "hurt" : n ? "happy" : "",
+      }),
+      a.restore());
+  }
+}

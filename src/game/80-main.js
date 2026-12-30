@@ -1,0 +1,1617 @@
+var X3 = "koyomi-boss",
+  rnd = Math.random,
+  damp = (i, t, e, n) => i + (t - i) * (1 - Math.exp(-e * n)),
+  dampAng = (i, t, e, n) => i + wrapAng(t - i) * (1 - Math.exp(-e * n)),
+  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1 }, rec: {}, all: 0, all0: 0, all2: 0, seen: 0, last: "ushi" };
+try {
+  let i = JSON.parse(localStorage.getItem(X3) || "{}");
+  (Object.assign(Save.opt, i.opt),
+    Object.assign(Save.rec, i.rec),
+    (Save.all = i.all || 0),
+    (Save.all0 = i.all0 || 0),
+    (Save.all2 = i.all2 || 0),
+    (Save.seen = i.seen || 0),
+    BOSSES[i.last] && (Save.last = i.last));
+} catch {}
+var store = () => {
+    try {
+      localStorage.setItem(X3, JSON.stringify(Save));
+    } catch {}
+  },
+  /** 記録は、つよさごとに分ける。「ふつう」は前からの名まえのまま */
+  recKey = (i, e = Save.opt.ease) => (e === 1 ? i : i + e),
+  record = (i, e) => Save.rec[recKey(i, e)] || (Save.rec[recKey(i, e)] = { n: 0, w: 0, t: 0, d: 0 }),
+  allKey = () => (Save.opt.ease === 1 ? "all" : "all" + Save.opt.ease),
+  EASE = ["やさしい", "ふつう", "きびしい"],
+  RANKS = ["", "人", "地", "天"],
+  /** 勝ちぶり。受けた傷と、食べたおにぎりで決まる */
+  rankOf = (f) => {
+    let c = f.stats.dmg + (3 - f.p.heals) * 15;
+    return c <= 30 ? 3 : c <= 90 ? 2 : 1;
+  };
+Input.mouse = Save.opt.mouse;
+VIB.on = Save.opt.vib;
+buildUI();
+var Y3 = matchMedia("(pointer:coarse)").matches;
+Input.mode = "";
+Input.setMode(Y3 ? "touch" : "key");
+var s8 = ["軽い", "ふつう", "きれい"],
+  quality = () => (Save.opt.q < 0 ? autoQ : Save.opt.q),
+  autoQ = Y3 ? 1 : 2,
+  _h = 0,
+  $3 = document.getElementById("gl"),
+  renderer;
+try {
+  renderer = new Ad({ canvas: $3, antialias: !0, stencil: !0, powerPreference: "high-performance" });
+} catch (i) {
+  throw ((document.querySelector("#cur span").textContent = "この端末では3Dの画面を出せませんでした"), i);
+}
+renderer.shadowMap.enabled = !0;
+renderer.shadowMap.type = ja;
+var scene = new au(),
+  camera = new Yn(50, 1, 0.15, 700),
+  Hero = new ep(scene),
+  fx = new FxRoot(scene, UI.nums),
+  heroTrail = new Trail(scene, "#2f7dff", "#e4f8ff", 22, 0.17),
+  tails = new sp(fx.root),
+  afterimage = null,
+  Sh = -9,
+  heroGhost = {
+    list: [],
+    set visible(i) {
+      if (i !== this.v) {
+        this.v = i;
+        for (let t of this.list) t.visible = i;
+      }
+    },
+  };
+Hero.S.uNear.value = 1.6;
+{
+  let i = [],
+    t = new Map();
+  (Hero.root.traverse((e) => {
+    e.userData.ink && i.push(e);
+  }),
+    (afterimage = new Afterimage(scene, i)),
+    (Hero.S.uMk.value = 0.5));
+  for (let e of i) {
+    let n = e.userData.ink,
+      s = t.get(n);
+    s || t.set(n, (s = Vx(n)));
+    let r = new Mesh(e.geometry, s);
+    ((r.renderOrder = 1), (r.frustumCulled = !1), (r.userData.gh = 1), e.add(r), heroGhost.list.push(r));
+  }
+  Hero.root.traverse((e) => {
+    e.isMesh &&
+      !e.userData.gh &&
+      ((e.renderOrder = e.renderOrder ? 4 : 2),
+      e.material.transparent || Object.assign(e.material, { stencilWrite: !0, stencilRef: 1, stencilZPass: j1 }));
+  });
+}
+var Js = null,
+  qp = null,
+  ig = null,
+  scrW = 1,
+  scrH = 1,
+  r8 = {
+    uniforms: { tDiffuse: { value: null }, uSlow: { value: 0 }, uV: { value: 0.32 }, uW: { value: 0 } },
+    vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uSlow, uV, uW; varying vec2 v; void main(){ vec2 d = v - 0.5; vec3 c; if (uSlow > 0.01) { vec2 o = d * dot(d, d) * 0.045 * uSlow; c = vec3(texture2D(tDiffuse, v + o).r, texture2D(tDiffuse, v).g, texture2D(tDiffuse, v - o).b); } else c = texture2D(tDiffuse, v).rgb; if (uSlow > 0.01) { float l = dot(c, vec3(0.3, 0.59, 0.11)), me = 1.0 - smoothstep(0.55, 0.95, texture2D(tDiffuse, v).a); c = mix(c, mix(vec3(0.03, 0.05, 0.16), vec3(0.62, 0.84, 1.3), l) * (0.35 + 0.75 * l), uSlow * 0.82 * (1.0 - me)); } c *= 1.0 - uV * smoothstep(0.22, 0.78, length(d)); c = mix(c, vec3(1.0), uW); gl_FragColor = vec4(c, 1.0);
+#include <colorspace_fragment>
+}`,
+  };
+function resize() {
+  ((scrW = innerWidth), (scrH = innerHeight));
+  let i = quality(),
+    t = min(devicePixelRatio || 1, [1, 1.5, 2][i]);
+  if (
+    (renderer.setPixelRatio(t),
+    renderer.setSize(scrW, scrH, !1),
+    (camera.aspect = scrW / scrH),
+    (fx.dots.u.uH.value = scrH * t * 0.95),
+    Js && (Js.dispose(), qp.dispose(), (Js = null)),
+    i > 0)
+  ) {
+    let e = new sn(scrW * t, scrH * t, { type: xn, samples: i > 1 ? 4 : 2, stencilBuffer: !0 });
+    ((Js = new Id(renderer, e)),
+      Js.setPixelRatio(1),
+      Js.setSize(scrW * t, scrH * t),
+      Js.addPass(new kd(scene, camera)),
+      (qp = new Gl(new Vector2((scrW * t) / 2, (scrH * t) / 2), 0.36, 0.5, 1)),
+      Object.assign(qp.blendMaterial, { blending: CustomBlending, blendSrc: t0, blendDst: OneFactor, blendSrcAlpha: Ll, blendDstAlpha: OneFactor }),
+      Js.addPass(qp),
+      (ig = new Bl(r8)),
+      Js.addPass(ig));
+  }
+  for (let e in sets)
+    sets[e].stage.L.shadow.mapSize.width !== (i > 1 ? 2048 : 1024) &&
+      (sets[e].stage.L.shadow.mapSize.set(i > 1 ? 2048 : 1024, i > 1 ? 2048 : 1024),
+      sets[e].stage.L.shadow.map && (sets[e].stage.L.shadow.map.dispose(), (sets[e].stage.L.shadow.map = null)));
+}
+addEventListener("resize", resize);
+var sets = {},
+  MODELS = { ushi: UshiModel, musha: MushaModel, ryu: RyuModel, kyubi: KyubiModel },
+  cur = null,
+  sel = Save.last;
+function warmUp(i) {
+  let t = [];
+  for (let e of [fx.root, heroTrail.m, ...i.tr.map((n) => n.m), ...i.gh.map((n) => n.root)])
+    e.traverse((n) => {
+      (t.push([n, n.visible, n.frustumCulled]), (n.visible = !0), (n.frustumCulled = !1));
+    });
+  try {
+    Js ? Js.render(0) : renderer.render(scene, camera);
+  } catch {}
+  for (let [e, n, s] of t) ((e.visible = n), (e.frustumCulled = s));
+}
+function loadSet(i) {
+  if (sets[i]) return sets[i];
+  let t = (sets[i] = { id: i, stage: new Stage(BOSSES[i].stage, scene, quality()) });
+  return (
+    (t.stage.fx = fx),
+    (t.b = new MODELS[i](scene)),
+    (t.b.S.uNear.value = t.nr = { ryu: 4.4, ushi: 3.4, kyubi: 3 }[i] || 2.4),
+    (t.tr =
+      i === "musha"
+        ? [new Trail(scene, "#4a78ff", "#f0f8ff", 26, 0.15)]
+        : [0, 1].map(() => new Trail(scene, { ryu: "#4ab8ff", kyubi: "#c45cff" }[i] || "#ff6a3a", "#fff2dc", 16, 0.14, 0.6))),
+    (t.gh = i === "musha" ? [0, 1, 2].map(() => new MushaModel(scene, !0)) : []),
+    (t.ps = [vec(), vec()]),
+    t
+  );
+}
+function showSet(i) {
+  let t = loadSet(i);
+  for (let e in sets) {
+    let n = sets[e],
+      s = n === t;
+    if ((n.stage.show(!1), (n.on = s), !s)) {
+      n.b.root.visible = !1;
+      for (let r of n.gh) r.root.visible = !1;
+      for (let r of n.tr) r.m.visible = !1;
+    }
+  }
+  (t.stage.show(!0), (t.b.root.visible = !0));
+  for (let e of t.gh) e.root.visible = !1;
+  return ((cur = t), t.warm || ((t.warm = 1), warmUp(t)), t);
+}
+var U3 = null,
+  mode = "title",
+  fight = null,
+  Uc = 0,
+  clock = 0,
+  introT = 0,
+  Yp = 0,
+  Oc = 0,
+  tour = null,
+  overT = 0,
+  panel = "",
+  paused = !1,
+  W2 = 0,
+  whiteOut = 0,
+  bossFlash = 0,
+  O3 = null,
+  J3 = (Date.now() % 1e6) | 0,
+  prev = { px: 0, pz: 0, bx: 0, bz: 0, by: 0, bd: 0 },
+  Cam = { yaw: 0, oy: 0, op: 0, ot: 0, d: 7, h: 3, p: vec(0, 3, -14), l: vec(0, 2, 0), ih: vec(), dir: 0 },
+  ng = () => {
+    let { p: i, b: t } = fight;
+    ((prev.px = i.x), (prev.pz = i.z), (prev.bx = t.x), (prev.bz = t.z), (prev.by = t.y), (prev.bd = t.dir));
+  },
+  curtain = (i) => {
+    let t = document.getElementById("cur");
+    (t.classList.remove("off"),
+      setTimeout(() => {
+        (i(), requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add("off"))));
+      }, 360));
+  },
+  playSong = (i, t = 0, e = {}) => Music.want({ id: i, lv: t, ...e });
+function refreshInfo() {
+  let i = BOSSES[sel],
+    t = record(sel);
+  UI.info.innerHTML = `<h2><small>${i.title}</small>${i.name}</h2><div class="lv">手ごわさ ${"◆".repeat(i.level)}<b>${"◆".repeat(8 - i.level)}</b></div><p>${i.note}</p><div class="rec">${t.n ? `挑んだ回数 ${t.n}　勝った回数 ${t.w}${t.w ? `<br>いちばん早い勝ち ${fmtTime(t.t)}` : ""}` : "まだ戦っていない"}${Save[allKey()] ? `<br>三番つづけて ${fmtTime(Save[allKey()])}` : ""}</div><div class="seg"><span>つよさ</span>${EASE.map((e, n) => `<button data-a="ease" data-n="${n}"${n === Save.opt.ease ? ' class="on"' : ""}>${e}</button>`).join("")}</div>`;
+  for (let e of UI.cards) {
+    let n = record(e.dataset.b);
+    (e.classList.toggle("sel", e.dataset.b === sel), (e.querySelector("i").textContent = n.w ? RANKS[n.r] || "勝" : ""));
+  }
+}
+function choose(i, t) {
+  if (i === sel && cur && !t) return;
+  ((sel = i), (Save.last = i), store(), refreshInfo());
+  let e = () => {
+    (showSet(i),
+      (fight = new Fight(BOSSES[i], { seed: ++J3, ease: Save.opt.ease })),
+      (fight.b.gap = 1e9),
+      (fight.b.x = 0),
+      (fight.b.z = 3),
+      ng(),
+      (introT = 0),
+      Music.prep(BOSSES[i].song));
+  };
+  t ? e() : curtain(e);
+}
+function toTitle(i) {
+  let t = () => {
+    ((mode = "title"),
+      (tour = null),
+      (paused = !1),
+      (Input.playing = !1),
+      (panel = ""),
+      show("title"),
+      fx.dots.L.forEach((e) => {
+        e.t = e.life;
+      }),
+      choose(sel, !0),
+      playSong("title", 0, { fade: 1 }),
+      focusOn(UI.title.querySelector(".go")));
+  };
+  i ? t() : curtain(t);
+}
+var practice = 0,
+  CUTIN_T = 31,
+  inCutin = () => mode === "fight" && !fight.over && fight.p.st === "special" && fight.p.t < CUTIN_T,
+  CUTIN = 1.5;
+function startFight(i, { fast: t = !1, carry: e = null, from: pr = 0 } = {}) {
+  curtain(() => {
+    practice = pr;
+    pr && ((tour = null), (e = { phase: pr, gauge: 50 }));
+    ((sel = i), showSet(i));
+    let s = BOSSES[i];
+    ((fight = new Fight(s, { seed: ++J3, ease: Save.opt.ease, ...(e || {}) })),
+      ng(),
+      _2(),
+      Input.clear(),
+      pr || record(i).n++,
+      store(),
+      (UI.bn.textContent = s.name),
+      (UI.bt.textContent = s.title),
+      (UI.name.querySelector("b").textContent = s.name),
+      (UI.name.querySelector("small").textContent = s.title),
+      (overT = 0),
+      (paused = !1),
+      (panel = ""),
+      (Uc = 0),
+      (introT = 0),
+      (Cam.yaw = 0),
+      (Cam.oy = Cam.op = 0),
+      (Hero.P.roll = 0),
+      (mode = "intro"),
+      show("intro"),
+      y2(!0),
+      fx.num.warm(!0),
+      (Input.playing = !1),
+      playSong(s.song, pr ? pr - 1 : 0, { hard: 1, fade: 0.4 }),
+      t ? beginFight() : ((introT = -CUTIN), Cam.p.set(3.5, 0.9, -3.5), sfx("taiko", 0.8)));
+  });
+}
+function beginFight() {
+  mode === "intro" &&
+    ((mode = "fight"),
+    UI.name.classList.remove("on"),
+    y2(!1),
+    fx.num.warm(!1),
+    show("hud"),
+    Input.clear(),
+    (Input.playing = !0),
+    document.activeElement && document.activeElement.blur(),
+    Save.seen ||
+      ((Save.seen = 1),
+      store(),
+      tell(
+        Input.mode === "touch"
+          ? "地面が赤くなったら、そこから離れるか、当たる直前によける"
+          : "地面が赤くなったら、そこから離れるか、当たる直前に " + (Input.mode === "pad" ? "A" : "Q") + " でよける",
+        6,
+      )));
+}
+function tell(i, t) {
+  ((UI.tell.textContent = i), UI.tell.classList.add("on"), clearTimeout(O3), (O3 = setTimeout(() => UI.tell.classList.remove("on"), t * 1e3)));
+}
+function setPaused(i) {
+  (mode === "intro" && beginFight(),
+    !(mode !== "fight" || fight.over) &&
+      ((paused = i),
+      (Input.playing = !i),
+      Input.clear(),
+      show("hud", ...(i ? ["pause"] : [])),
+      i && focusOn(UI.pause.querySelector(".main")),
+      uiSfx(i ? "page" : "back")));
+}
+function showResult(i) {
+  let t = BOSSES[fight.def.id],
+    e = fight.f / 60,
+    n = record(t.id),
+    s;
+  if (((Input.playing = !1), Input.clear(), i)) {
+    let r = !practice && (!n.w || e < n.t),
+      rk = rankOf(fight),
+      seal = `<div class="rank r${rk}">${RANKS[rk]}</div>`;
+    practice || (n.w++, (n.r = max(n.r || 0, rk)), r && (n.t = e));
+    (tour && ((tour.t += e), (tour.d += fight.stats.dmg), tour.i++));
+    let o = tour && tour.i >= ORDER.length,
+      a = o && (!Save[allKey()] || tour.t < Save[allKey()]);
+    (a && (Save[allKey()] = tour.t), store());
+    let line = [...ORDER, ...EXTRA],
+      u = line[(line.indexOf(t.id) + 1) % line.length];
+    s = `<div class="big">${o ? "三番とも勝った" : practice ? "練習おわり" : t.name + "に勝った"}</div>${practice || o ? "" : seal}<dl>${o ? `<dt>あわせて</dt><dd>${fmtTime(tour.t)}${a ? ' <span class="new">いちばん早い</span>' : ""}</dd><dt>受けた傷</dt><dd>${tour.d}</dd>` : `<dt>かかった時間</dt><dd>${fmtTime(e)}${r ? ' <span class="new">いちばん早い</span>' : ""}</dd><dt>受けた傷</dt><dd>${fight.stats.dmg}</dd><dt>直前でよけた</dt><dd>${fight.stats.just}回</dd>`}</dl><div class="row">${tour && !o ? `<button class="btn main" data-a="next">つぎは${BOSSES[ORDER[tour.i]].name}</button>` : o ? "" : `<button class="btn main" data-a="other" data-n="${u}">${BOSSES[u].name}に挑む</button><button class="btn" data-a="retry">もう一度</button>`}<button class="btn" data-a="title">相手をえらぶ</button></div>`;
+  } else {
+    let tip = (TIPS[t.id] || {})[fight.by],
+      ph = fight.b.phase;
+    s = `<div class="big">たおれた</div>${tip ? `<p class="tip"><b>つぎは</b>${tip}</p>` : ""}<dl><dt>相手の残り</dt><dd>${Math.max(1, Math.round((fight.b.hp / fight.b.hpMax) * 100))}%</dd><dt>戦った時間</dt><dd>${fmtTime(e)}</dd></dl><div class="row"><button class="btn main" data-a="retry">${tour ? "はじめから三番" : "もう一度"}</button>${!tour && ph > 1 && !practice ? `<button class="btn" data-a="from" data-n="${ph}">${["", "一", "二", "三"][ph]}の段を練習</button>` : ""}${practice ? `<button class="btn" data-a="go">はじめから挑む</button>` : ""}<button class="btn" data-a="title">相手をえらぶ</button></div>`;
+  }
+  ((UI.res.innerHTML = s),
+    show("won"),
+    (UI.won.style.background = i ? "" : "radial-gradient(#1a081000,#0c0008c8)"),
+    setTimeout(() => focusOn(UI.res.querySelector(".main") || UI.res.querySelector(".btn")), 60));
+}
+var COMMANDS = {
+  go: () => startFight(sel),
+  all: () => {
+    practice = 0;
+    ((tour = { i: 0, t: 0, d: 0 }), startFight(ORDER[0]));
+  },
+  how: () => {
+    ((panel = "how"),
+      (UI.how.querySelector(".tb").innerHTML = howTable(Input.mode)),
+      show(...(paused ? ["hud"] : [mode === "title" ? "title" : "won"]), "how"),
+      focusOn(UI.how.querySelector(".main")),
+      (UI.how.querySelector(".pan").scrollTop = 0));
+  },
+  opt: () => {
+    ((panel = "opt"), refreshOpts(), show(...(paused ? ["hud"] : ["title"]), "opt"), focusOn(UI.opt.querySelector(".main")));
+  },
+  prac: () => {
+    ((panel = "prac"), show("title", "prac"), focusOn(UI.prac.querySelector(".main")));
+  },
+  from: (i) => startFight(sel, { fast: !0, from: +i.dataset.n }),
+  ease: (i) => {
+    ((Save.opt.ease = +i.dataset.n), store(), refreshInfo(), focusOn(UI.info.querySelector(".seg .on")));
+  },
+  mouse: () => {
+    ((Save.opt.mouse = Input.mouse = Input.mouse ? 0 : 1), store(), refreshOpts());
+  },
+  vib: () => {
+    ((Save.opt.vib = VIB.on = VIB.on ? 0 : 1), store(), refreshOpts(), rumble(120, 0.6));
+  },
+  close: () => {
+    ((panel = ""),
+      paused ? (show("hud", "pause"), focusOn(UI.pause.querySelector(".main"))) : (show("title"), focusOn(UI.title.querySelector(".go"))));
+  },
+  resume: () => setPaused(!1),
+  pause: () => setPaused(!0),
+  retry: () => {
+    tour ? ((tour = { i: 0, t: 0, d: 0 }), startFight(ORDER[0], { fast: !0 })) : startFight(fight.def.id, { fast: !0, from: practice });
+  },
+  title: () => toTitle(),
+  next: () => startFight(ORDER[tour.i], { carry: { hp: min(100, fight.p.hp + 45), heals: min(3, fight.p.heals + 1), gauge: fight.p.gauge } }),
+  other: (i) => startFight(i.dataset.n),
+  q: () => {
+    ((Save.opt.q = (quality() + 1) % 3), store(), resize(), refreshOpts());
+  },
+  inv: () => {
+    ((Save.opt.inv = Save.opt.inv ? 0 : 1), store(), refreshOpts());
+  },
+};
+function refreshOpts() {
+  let i = { mus: Cp(), se: y3(), shake: Save.opt.shake, look: Save.opt.look };
+  for (let t of UI.opt.querySelectorAll("input")) ((t.value = i[t.dataset.o]), (t.nextElementSibling.textContent = t.value));
+  ((UI.opt.querySelector("[data-a=q]").textContent = s8[quality()]),
+    (UI.opt.querySelector("[data-a=inv]").textContent = Save.opt.inv ? "逆にする" : "ふつう"),
+    (UI.opt.querySelector("[data-a=mouse]").textContent = Save.opt.mouse ? "左で打つ・右でよける" : "見まわす"),
+    (UI.opt.querySelector("[data-a=vib]").textContent = Save.opt.vib ? "あり" : "なし"));
+}
+UI.opt.addEventListener("input", (i) => {
+  let t = i.target,
+    e = +t.value;
+  ((t.nextElementSibling.textContent = e),
+    t.dataset.o === "mus" ? (b3(e), Music.setLevel(e)) : t.dataset.o === "se" ? (_3(e), uiSfx("ok")) : ((Save.opt[t.dataset.o] = e), store()));
+});
+document.getElementById("ui").addEventListener("click", (i) => {
+  let t = i.target.closest("button");
+  !t ||
+    t.classList.contains("act") ||
+    (V2(),
+    t.dataset.b
+      ? (uiSfx("move"), choose(t.dataset.b))
+      : COMMANDS[t.dataset.a] && (uiSfx(t.dataset.a === "go" || t.classList.contains("main") ? "ok" : "click"), COMMANDS[t.dataset.a](t)));
+});
+var focused = null;
+function focusOn(i) {
+  (focused && focused.classList.remove("foc"),
+    (focused = i),
+    i && Input.mode !== "touch" && (i.classList.add("foc"), i.scrollIntoView && i.scrollIntoView({ block: "nearest" })));
+}
+var B3 = () => (panel ? UI[panel] : paused ? UI.pause : mode === "title" ? UI.title : overT > 1 ? UI.won : null);
+Input.on = {
+  any: () => {
+    (V2(), mode === "intro" && introT > -CUTIN + 0.4 && beginFight());
+  },
+  pause: () => {
+    panel ? COMMANDS.close() : setPaused(!paused);
+  },
+  back: () => {
+    panel ? COMMANDS.close() : paused && setPaused(!1);
+  },
+  ok: () => {
+    let i = B3();
+    i && (focused && i.contains(focused) ? focused.click() : focusOn(i.querySelector(".main,.go")));
+  },
+  nav: (i, t) => {
+    let e = B3();
+    if (!e) return;
+    if (!focused || !e.contains(focused)) {
+      focusOn(e.querySelector(".main,.go"));
+      return;
+    }
+    if (focused.tagName === "INPUT" && i) {
+      ((focused.value = +focused.value + i), focused.dispatchEvent(new Event("input", { bubbles: !0 })));
+      return;
+    }
+    let n = focused.getBoundingClientRect(),
+      s = n.x + n.width / 2,
+      r = n.y + n.height / 2,
+      o = null,
+      a = 1e9;
+    for (let u of e.querySelectorAll("button,input")) {
+      if (u === focused) continue;
+      let l = u.getBoundingClientRect(),
+        c = l.x + l.width / 2 - s,
+        h = l.y + l.height / 2 - r,
+        f = c * i + h * t,
+        p = abs(c * t) + abs(h * i);
+      if (f < 6) continue;
+      let d = f + p * 2.2;
+      d < a && ((a = d), (o = u));
+    }
+    o && (focusOn(o), uiSfx("move"), o.dataset.b && choose(o.dataset.b));
+  },
+};
+bindCanvas($3, UI.base, UI.nub);
+for (let i in UI.act) bindButton(UI.act[i], i);
+new MutationObserver(() => labelKeys(Input.mode)).observe(document.body, { attributes: !0, attributeFilter: ["data-mode"] });
+labelKeys(Input.mode);
+document.addEventListener("visibilitychange", () => {
+  document.hidden && mode === "fight" && !paused && setPaused(!0);
+});
+var Je = vec(),
+  ln = vec(),
+  G3 = vec();
+function onEvent(i) {
+  let t = fight.p,
+    e = fight.b,
+    n = cur.id,
+    s = cur.stage;
+  F3(i, n);
+  let r = (o, a = 0) => [e.x + sin(e.dir) * o + cos(e.dir) * a, e.z + cos(e.dir) * o - sin(e.dir) * a];
+  switch (i.type) {
+    case "hit": {
+      bossFlash = max(bossFlash, i.heavy ? 0.3 : 0.2);
+      let o = t.x - i.x,
+        a = t.z - i.z,
+        u = hypot(o, a) || 1,
+        l = i.src === "tail" || i.src === "fire" ? 0.2 : 0.9,
+        c = i.x + (o / u) * l,
+        h = i.z + (a / u) * l,
+        f = i.src === "a4" ? 1.7 : 1.2;
+      (fx.spark(c, f, h, i.heavy ? 1.3 : i.src === "tail" ? 0.55 : 0.9, i.src === "thrust" || i.crit ? "#ffd050" : "#8fd4ff"),
+        i.heavy && (fx.kick(0.22), fx.flash(c, f, h, 0.16, "#ffdca0"), rumble(90, 0.5)),
+        fx.num.add(i.x, i.y + 0.6, i.z, i.d, i.crit ? "crit" : i.heavy ? "big" : ""));
+      break;
+    }
+    case "burst":
+      (fx.spark(i.x, i.y, i.z, i.lv > 1 ? 1.6 : 1, i.own ? "#4a9cff" : "#8fc4ff"),
+        fx.burst(i.lv > 1 ? 14 : 7, { x: i.x, y: i.y, z: i.z }, () => ({
+          vx: (rnd() - 0.5) * 7,
+          vy: rnd() * 4,
+          vz: (rnd() - 0.5) * 7,
+          dr: 2.4,
+          r0: 0.5,
+          r1: 0.22,
+          life: 0.42 + rnd() * 0.16,
+          k: 4,
+          c: rnd() < 0.6 ? "#3f8cff" : "#7fd0ff",
+        })));
+      break;
+    case "dodge":
+      fx.jet(t.x, t.z, t.da, 6, s.dust, 4);
+      break;
+    case "just":
+      ((whiteOut = 0.22),
+        fx.ring(t.x, t.z, "#bfe8ff", 5, 0.5),
+        fx.burst(18, { y: 1 }, (o, a) => ({
+          x: t.x + sin(a),
+          z: t.z + cos(a),
+          vx: sin(a) * 8,
+          vz: cos(a) * 8,
+          vy: rnd() * 2,
+          dr: 3,
+          r0: 0.3,
+          r1: 0.05,
+          k: o % 3 ? 1 : 5,
+          ro: 0,
+          c: "#a8dcff",
+          life: 0.7,
+        })),
+        (Oc = 1),
+        rumble(120, 0.4));
+      break;
+    case "charged":
+      (fx.dot({ x: Hero.tip.x, y: Hero.tip.y, z: Hero.tip.z, r0: 0.4, r1: i.lv > 1 ? 2 : 1.2, life: 0.35, c: "#7fd0ff", k: 2 }),
+        fx.dot({ x: Hero.tip.x, y: Hero.tip.y, z: Hero.tip.z, r0: i.lv > 1 ? 1.8 : 1.1, r1: 0.2, life: 0.25, c: "#dff6ff", k: 5 }));
+      break;
+    case "fire":
+      fx.kick(i.lv > 1 ? 0.18 : 0.06);
+      break;
+    case "thrust":
+      (fx.jet(t.x, t.z, t.dir, 9, s.dust, 6),
+        fx.burst(10, {}, () => ({
+          x: t.x + (rnd() - 0.5) * 1.6,
+          y: 0.3 + rnd() * 1.7,
+          z: t.z + (rnd() - 0.5) * 1.6,
+          vx: sin(t.dir) * (9 + rnd() * 9),
+          vz: cos(t.dir) * (9 + rnd() * 9),
+          dr: 2,
+          wait: 0.12 + rnd() * 0.12,
+          r0: 0.2,
+          r1: 0.06,
+          life: 0.26,
+          k: 1,
+          c: rnd() < 0.5 ? "#9fe0ff" : "#e4f6ff",
+        })));
+      break;
+    case "special":
+      (fx.ring(t.x, t.z, "#7fc0ff", 6, 0.7),
+        fx.burst(20, { y: 0.3 }, (o, a) => ({
+          x: t.x + sin(a) * 2.7,
+          z: t.z + cos(a) * 2.7,
+          vx: -sin(a) * 1.2 + cos(a) * 3,
+          vy: 2.4 + rnd() * 4,
+          vz: -cos(a) * 1.2 - sin(a) * 3,
+          r0: 0.3 + rnd() * 0.12,
+          r1: 0.12,
+          life: 0.7,
+          wait: rnd() * 0.4,
+          k: 4,
+          c: o % 5 === 0 ? "#ffa03a" : o % 2 ? "#5ab4ff" : "#3f8cff",
+        })),
+        s.kick(0.6, t.x, t.z));
+      break;
+    case "tail": {
+      fx.kick(0.07);
+      let o = fight.shots[fight.shots.length - 1];
+      (o && o.own === 2 && (tails.tip(i.i, Je), (o.off = [Je.x - o.x, Je.y - o.y, Je.z - o.z])), tails.fire(i.i));
+      break;
+    }
+    case "full":
+      fx.ring(t.x, t.z, "#7fc8ff", 2.4, 0.5);
+      break;
+    case "heal":
+      ((Oc = 1),
+        fx.ring(t.x, t.z, "#8fe88a", 2.2, 0.6),
+        fx.burst(20, {}, (o, a) => ({
+          x: t.x + sin(a) * (0.75 + rnd() * 0.35),
+          y: 0.2 + rnd() * 0.9,
+          z: t.z + cos(a) * (0.75 + rnd() * 0.35),
+          vy: 1.1 + rnd() * 1.5,
+          dr: 0.6,
+          r0: o % 3 ? 0.2 : 0.3,
+          r1: 0.05,
+          life: 0.85 + rnd() * 0.4,
+          wait: rnd() * 0.3,
+          k: o % 4 === 3 ? 3 : 5,
+          vr: o % 4 === 3 ? 3 : 0,
+          ro: 0,
+          c: o % 4 === 3 ? "#ffc0d4" : o % 2 ? "#a4f59a" : "#ffe89a",
+        })));
+      break;
+    case "ouch":
+      ((Yp = 0.7),
+        (UI.hurt.style.opacity = i.big ? 1 : 0.7),
+        fx.spark(t.x, 1, t.z, i.big ? 1.5 : 1, "#ff7a5a"),
+        fx.num.add(t.x + 0.9, 1.2, t.z, i.d, "me"),
+        fx.kick(i.big ? 0.55 : 0.3),
+        rumble(i.big ? 260 : 130, i.big ? 1 : 0.6));
+      break;
+    case "return":
+      (fx.spark(i.x, 1.1, i.z, 1.4, "#ffc060"), fx.kick(0.15));
+      break;
+    case "slam": {
+      let o = n === "ushi" ? (e.mv && /tobi|jishin/.test(e.mv.id) ? 0 : 3.2) : n === "musha" ? 1.4 : n === "kyubi" ? (e.mv && e.mv.id === "tobi" ? 0.6 : 2.4) : 3,
+        [a, u] = r(o);
+      (fx.kick(i.big ? 0.6 : 0.42),
+        fx.dust(a, u, 20, 1.6, s.dust, 6),
+        fx.chips(a, u, 12, { ryu: "#8f9ac0", musha: "#6c7086", kyubi: "#cfd6f4" }[n] || "#7d6a74", 6),
+        s.kick(0.8, a, u));
+      break;
+    }
+    case "crash":
+      (fx.kick(0.8),
+        fx.chips(i.x, i.z, 26, "#7a6472", 8),
+        fx.dust(i.x, i.z, 24, 1, s.dust, 6),
+        n === "ushi" && fx.str.column(sin(e.dir) * 15, cos(e.dir) * 15, 2.2, "#5a78c0", "#fff0ea", 9),
+        s.kick(1, i.x, i.z));
+      break;
+    case "charge":
+    case "leap": {
+      let [o, a] = r(n === "ushi" ? -2 : 0);
+      (fx.kick(0.25), fx.dust(o, a, 18, 1, s.dust, 5));
+      break;
+    }
+    case "scrape":
+      for (let o = 0; o < 3; o++) {
+        let [a, u] = r(-1.6, o - 1);
+        fx.burst(4, { x: a, y: 0.2, z: u }, () => ({
+          vx: -sin(e.dir) * 5 + (rnd() - 0.5) * 3,
+          vy: 1 + rnd() * 2,
+          vz: -cos(e.dir) * 5 + (rnd() - 0.5) * 3,
+          dr: 2,
+          r0: 0.3,
+          r1: 0.95,
+          life: 0.7,
+          wait: o * 0.24,
+          c: s.dust,
+          a: 0.92,
+          k: 6,
+        }));
+      }
+      break;
+    case "dizzy":
+      fx.dust(e.x, e.z, 14, 2, s.dust, 2);
+      break;
+    case "glint": {
+      let o = cur.b.tip || cur.b.mouth;
+      e.vis > 0.5 && fx.dot({ x: o.x, y: o.y, z: o.z, r0: i.big ? 2.6 : 1.9, r1: 0.3, life: 0.24, c: "#dff0ff", k: 5, ro: 0.4, vr: 5 });
+      break;
+    }
+    case "iai":
+      (fx.sl.add(i.x0, i.z0, i.x1, i.z1, { w: 1.6, y: 1.25 }),
+        fx.kick(0.24),
+        fx.burst(16, { y: 1 }, (o) => {
+          let a = o / 16;
+          return {
+            x: lerp(i.x0, i.x1, a),
+            z: lerp(i.z0, i.z1, a),
+            vx: (rnd() - 0.5) * 4,
+            vy: rnd() * 4,
+            vz: (rnd() - 0.5) * 4,
+            r0: 0.3,
+            r1: 0,
+            k: 1,
+            life: 0.45,
+            c: "#a8c8ff",
+          };
+        }),
+        s.kick(0.5, i.x1, i.z1));
+      break;
+    case "spear":
+      (fx.kick(0.5), s.kick(0.9, e.x, e.z), fx.dust(e.x, e.z, 16, 1.6, s.dust, 5));
+      break;
+    case "crouch":
+      fx.dust(e.x, e.z, 8, 1.4, s.dust, 2);
+      break;
+    case "foxcall": {
+      let o = cur.b.head3(Je);
+      fx.ring(e.x, e.z, "#c45cff", i.big ? 6 : 3.5, 0.6);
+      fx.dot({ x: o.x, y: o.y, z: o.z, r0: 0.4, r1: 3, life: 0.5, c: "#e0a8ff", k: 2, a: 0.4 });
+      break;
+    }
+    case "gouka":
+      (fx.kick(0.9), (whiteOut = 0.12), s.kick(1), rumble(200, 0.6));
+      break;
+    case "vanish":
+    case "appear":
+    case "clone": {
+      let o = i.x ?? e.x,
+        a = i.z ?? e.z;
+      fx.burst(18, { y: 0.4 }, () => ({
+        x: o + (rnd() - 0.5) * 1.4,
+        y: 0.3 + rnd() * 2.8,
+        z: a + (rnd() - 0.5) * 1.4,
+        vx: (rnd() - 0.5) * 2,
+        vy: 0.6 + rnd() * 1.5,
+        vz: (rnd() - 0.5) * 2,
+        r0: 0.72,
+        r1: 0.35,
+        life: 0.62,
+        k: 4,
+        c: n === "kyubi" ? FOXC[floor(rnd() * 3)] : rnd() < 0.5 ? "#3a62e0" : "#7fa8ff",
+      }));
+      n === "kyubi" && fx.dust(o, a, 12, 1.2, "#e8dcf4", 3);
+      break;
+    }
+    case "stance":
+      fx.ring(e.x, e.z, "#6fb8ff", 3, 0.6);
+      break;
+    case "parry":
+      (fx.spark((t.x + e.x) / 2, 1.5, (t.z + e.z) / 2, 1.9, "#9fd0ff"), fx.kick(0.4), (whiteOut = 0.12));
+      break;
+    case "bite":
+      fx.kick(0.4);
+      {
+        let [o, a] = r(7.2);
+        (fx.dust(o, a, 18, 1.2, s.dust, 5), fx.chips(o, a, 10, "#8f9ac0", 5));
+      }
+      break;
+    case "beam":
+    case "water":
+      fx.kick(0.25);
+      break;
+    case "dive":
+      fx.kick(0.5);
+      break;
+    case "inhale":
+      fx.burst(26, {}, () => {
+        let o = rnd() * 6.28,
+          a = cur.b.mouth,
+          u = 2 + rnd() * 2;
+        return {
+          x: a.x + sin(o) * u,
+          y: a.y + (rnd() - 0.5) * 3,
+          z: a.z + cos(o) * u,
+          vx: -sin(o) * u * 1.7,
+          vz: -cos(o) * u * 1.7,
+          dr: 0,
+          r0: 0.3,
+          r1: 0.08,
+          life: 0.55,
+          wait: rnd() * 0.35,
+          c: "#8fc8ff",
+          k: 1,
+        };
+      });
+      break;
+    case "roar": {
+      let o = cur.b.head3(Je);
+      fx.kick(0.4);
+      for (let a = 0; a < 3; a++)
+        fx.dot({ x: o.x, y: o.y, z: o.z, r0: 0.6, r1: 7, life: 0.7, wait: a * 0.13, c: { ushi: "#ffb890", kyubi: "#e0a8ff" }[n] || "#a8d0ff", k: 2, a: 0.6 });
+      s.kick(0.8, e.x, e.z);
+      break;
+    }
+    case "down":
+      (fx.kick(0.6),
+        fx.dust(e.x, e.z, 26, 1.6, s.dust, 5),
+        fx.burst(16, { y: 1.8 }, (o, a) => ({
+          x: e.x,
+          z: e.z,
+          vx: sin(a) * 7,
+          vy: 1 + rnd() * 3,
+          vz: cos(a) * 7,
+          r0: 0.4,
+          r1: 0,
+          k: 1,
+          life: 0.6,
+          c: "#ffe08a",
+        })));
+      break;
+    case "break":
+      (fx.kick(0.9), (whiteOut = 0.4), (fight.stop = 16), (bossFlash = 0.8));
+      for (let o = 0; o < 3; o++) fx.dot({ x: e.x, y: 1.6, z: e.z, r0: 0.5, r1: 9 + o * 3, life: 0.8, wait: o * 0.1, c: "#ffd8a0", k: 2 });
+      (fx.burst(50, { y: 1.8 }, (o, a) => ({
+        x: e.x,
+        z: e.z,
+        vx: sin(a) * (4 + rnd() * 9),
+        vy: rnd() * 8,
+        vz: cos(a) * (4 + rnd() * 9),
+        g: 5,
+        dr: 2,
+        r0: 0.4,
+        r1: 0,
+        k: 1,
+        life: 1,
+        c: rnd() < 0.5 ? "#ffd070" : "#ff8a5a",
+      })),
+        s.kick(1, e.x, e.z),
+        rumble(300, 0.9));
+      break;
+    case "phase":
+      playSong(fight.def.song, i.phase - 1);
+      break;
+    case "win":
+      ((whiteOut = 0.6), fx.kick(1), (bossFlash = 0.9), Music.want({ id: null, fade: 0.3 }), rumble(400, 1));
+      break;
+    case "lose":
+      (Music.want({ id: null, fade: 0.6 }), fx.kick(0.6));
+      break;
+    case "fire0": {
+      let o = i.q,
+        a = o.look;
+      if (a === "bolt" && o.kind === "circle") lightning(o.x, o.z, o.r);
+      else if (a === "storm") {
+        for (let u = 0; u < 9; u++) {
+          let l = rnd() * 6.28,
+            c = Math.sqrt(rnd()) * 12,
+            h = sin(l) * c,
+            f = cos(l) * c;
+          hypot(h - o.safe[0][0], f - o.safe[0][1]) > o.safe[0][2] + 0.6 && lightning(h, f, 1.6, !0);
+        }
+        (fx.kick(1), (whiteOut = 0.45), s.kick(1));
+      } else if (a === "pillar")
+        (fx.str.column(o.x, o.z, o.r, "#3f7cc8", "#e4f3ff", o.r > 2.5 ? 7 : 5),
+          fx.kick(0.16),
+          fx.burst(12, { y: 0.4 }, (u, l) => ({
+            x: o.x + sin(l) * o.r * 0.6,
+            z: o.z + cos(l) * o.r * 0.6,
+            vx: sin(l) * 3,
+            vy: 5 + rnd() * 6,
+            vz: cos(l) * 3,
+            g: 14,
+            r0: 0.24,
+            r1: 0.14,
+            life: 0.8,
+            c: "#bcd8f8",
+            k: 9,
+          })));
+      else if (a === "crack") {
+        fx.kick(0.25);
+        for (let u = 1; u < 10; u++) {
+          let l = (u / 10) * o.len;
+          fx.burst(3, { y: 0.1 }, () => ({
+            x: o.x + sin(o.a) * l + (rnd() - 0.5) * o.w,
+            z: o.z + cos(o.a) * l + (rnd() - 0.5) * o.w,
+            vy: 5 + rnd() * 5,
+            r0: 0.68,
+            r1: 0.3,
+            life: 0.44,
+            wait: u * 0.008,
+            k: 4,
+            c: rnd() < 0.6 ? "#4a7cff" : "#8fb8ff",
+          }));
+        }
+      } else if (a === "fox") foxBlast(o);
+      else if (a === "spear") {
+        for (let u = 0; u < 4; u++) {
+          let l = 3.4 + u * 2.8,
+            [c, h] = [o.x + sin(o.a) * l, o.z + cos(o.a) * l];
+          hypot(c, h) < 14 && (fx.dust(c, h, 3, 0.5, s.dust, 3), fx.chips(c, h, 2, "#cfd6f4", 5));
+        }
+      } else if (a === "tail") fx.dust(o.x, o.z, 14, o.r * 0.6, s.dust, 5);
+      else if (a === "red" && o.dmg) fx.kick(0.12);
+      else if (a === "claw") {
+        let [u, l] = [o.x + sin(o.a) * o.r * 0.6, o.z + cos(o.a) * o.r * 0.6];
+        fx.dust(u, l, 8, 1, s.dust, 3);
+      }
+      break;
+    }
+  }
+}
+/** 紫の狐火が、予告の円(または輪)いっぱいに燃えあがる */
+function foxBlast(q) {
+  let big = q.r > 4,
+    n = big ? 30 : 8;
+  fx.kick(big ? 0.5 : 0.1);
+  fx.flash(q.x, 1.4, q.z, big ? 0.8 : 0.3, "#d08aff");
+  !q.r0 && fx.ring(q.x, q.z, "#d890ff", q.r * 1.1, 0.4);
+  for (let i = 0; i < n; i++) {
+    let a = rnd() * TAU,
+      R = min(q.r, 13.5),
+      r0 = q.r0 || 0,
+      r = Math.sqrt(lerp(r0 * r0, R * R, rnd())),
+      s = big ? 0.9 + rnd() * 0.7 : 0.5 + rnd() * 0.35;
+    fx.dot({ x: q.x + sin(a) * r, y: s * 0.6, z: q.z + cos(a) * r, vy: 1.6 + rnd() * 2.6, dr: 1.4, r0: s, r1: s * 0.25, life: (big ? 0.3 : 0.4) + rnd() * 0.26, wait: rnd() * 0.06, k: 4, c: FOXC[floor(rnd() * 2.4)] });
+    i % 3 === 0 && fx.dot({ x: q.x + sin(a) * r, y: 0.4, z: q.z + cos(a) * r, vy: 5 + rnd() * 5, g: 6, r0: 0.16, r1: 0.03, life: 0.7, k: 1, c: "#ffd0ff" });
+  }
+}
+function lightning(i, t, e, n) {
+  (Je.set(i + (rnd() - 0.5) * 5, 24, t + (rnd() - 0.5) * 5),
+    ln.set(i, 0, t),
+    fx.bolts.add(Je, ln, { w: 0.16 + e * 0.06, amp: 1.7, life: 0.3, c: "#5aa4ff" }),
+    fx.flash(i, 1.5, t, 0.75),
+    fx.ring(i, t, "#a8d8ff", e * 1.4, 0.3),
+    fx.dot({ x: i, y: 0.5, z: t, r0: e * 0.7, r1: e * 1.25, life: 0.17, c: "#7fc0ff", k: 7 }),
+    fx.burst(9, { x: i, y: 0.2, z: t }, (s, r) => ({
+      vx: sin(r) * 6,
+      vy: 2 + rnd() * 5,
+      vz: cos(r) * 6,
+      g: 9,
+      r0: 0.28,
+      r1: 0.06,
+      k: 1,
+      life: 0.5,
+      c: "#9fd4ff",
+    })),
+    n || (fx.kick(0.26), cur.stage.kick(0.35)));
+}
+function f8(i, t) {
+  if (i.p) {
+    let s = i.p[floor(rnd() * i.p.length)];
+    return t.set(s[0] + (rnd() - 0.5) * 1.3, max(0.1, s[1] + (rnd() - 0.5) * 1.3), s[2] + (rnd() - 0.5) * 1.3);
+  }
+  i.bm ||
+    ((i.bm = []),
+    i.root.traverse((s) => {
+      s.isMesh && s.material.isMeshToonMaterial && s.geometry.attributes.position.count > 60 && i.bm.push(s);
+    }));
+  let e = i.bm[floor(rnd() * i.bm.length)],
+    n = e.geometry.attributes.position;
+  return t.fromBufferAttribute(n, floor(rnd() * n.count)).applyMatrix4(e.matrixWorld);
+}
+var PETALS = { ushi: ["#ffb8a8", "#ffd9c0", "#ff9aa8"], musha: ["#ffd6e6", "#f4ecff", "#ffb4cc"], ryu: ["#ffc4d8", "#ffe6ee", "#ff9fc0"], kyubi: ["#ffd0dc", "#fff4f8", "#f7a8c4"] },
+  X2 = 0,
+  Y2 = 0;
+function winFx(i) {
+  let t = cur.b,
+    e = t.S.uDis.value,
+    n = PETALS[cur.id];
+  if (e > 0 && e < 0.95)
+    for (Y2 += i * 190; Y2 > 1;) {
+      Y2--;
+      let s = f8(t, Je),
+        r = rnd();
+      r < 0.5
+        ? fx.dot({
+            x: s.x,
+            y: s.y,
+            z: s.z,
+            vx: (rnd() - 0.5) * 0.8,
+            vy: 1 + rnd() * 2,
+            vz: (rnd() - 0.5) * 0.8,
+            dr: 0.3,
+            r0: 0.2 + rnd() * 0.26,
+            r1: 0.04,
+            life: 0.6 + rnd() * 0.8,
+            c: rnd() < 0.3 ? "#9fd8ff" : "#3f98ff",
+            k: 4,
+          })
+        : r < 0.72
+          ? fx.dot({
+              x: s.x,
+              y: s.y,
+              z: s.z,
+              vy: 1.4 + rnd() * 2.4,
+              dr: 0.4,
+              r0: 0.07 + rnd() * 0.06,
+              r1: 0.02,
+              life: 1 + rnd(),
+              c: "#cfeaff",
+              fl: 0.9,
+            })
+          : fx.dot({
+              x: s.x,
+              y: s.y,
+              z: s.z,
+              vx: (rnd() - 0.5) * 1.4,
+              vy: 1.2 + rnd() * 2,
+              vz: (rnd() - 0.5) * 1.4,
+              dr: 0.5,
+              g: 0.35,
+              r0: 0.12 + rnd() * 0.08,
+              life: 1.8 + rnd() * 1.4,
+              c: n[floor(rnd() * 3)],
+              k: 3,
+              fl: 0.9,
+              vr: 2 + rnd() * 3,
+            });
+    }
+  if (overT > 1.5) {
+    X2 += i * 34;
+    let s = camera.position,
+      r = sin(Cam.yaw),
+      o = cos(Cam.yaw);
+    for (; X2 > 1;) {
+      X2--;
+      let a = 1.6 + rnd() * 11,
+        u = (rnd() - 0.5) * (a * 1.9 + 2);
+      fx.dot({
+        x: s.x + r * a + o * u,
+        y: 2.4 + rnd() * 4,
+        z: s.z + o * a - r * u,
+        vx: 0.5 + rnd() * 0.7,
+        vy: -0.45 - rnd() * 0.5,
+        vz: (rnd() - 0.5) * 0.4,
+        dr: 0,
+        r0: 0.09 + rnd() * 0.06,
+        life: 4 + rnd() * 2,
+        c: n[floor(rnd() * 3)],
+        k: 3,
+        fl: 0.8,
+        vr: 1 + rnd() * 2.4,
+      });
+    }
+  }
+}
+var Xp = 0,
+  $2 = 0;
+function loseFx(i) {
+  let t = fight.p.t;
+  if (!i || fight.p.st !== "dead") {
+    Xp = $2 = 0;
+    return;
+  }
+  if (t > 40) {
+    Xp += i;
+    let e = smooth(Xp / 0.5),
+      n = 3;
+    for (let s = 0; s < n; s++) {
+      let r = Xp * 3.1 + (s / n) * PI * 2;
+      (Hero.head.localToWorld(Je.set(cos(r) * 6.6 * e, 12.2 + sin(r * 2 + 1) * 0.5, sin(r) * 6.6 * e - 0.6)),
+        fx.dot({ x: Je.x, y: Je.y, z: Je.z, dr: 0, r0: 0.15 * e, r1: 0.12 * e, life: max(0.06, i * 1.6), c: s % 2 ? "#d8a038" : "#d8862a", k: 5 }),
+        rnd() < i * 16 && fx.dot({ x: Je.x, y: Je.y, z: Je.z, vy: -0.15, dr: 0, r0: 0.045, r1: 0.01, life: 0.45, c: "#ffd980", fl: 0.6 }));
+    }
+  }
+  if (t > 38 && t < 110 && ($2 -= i) < 0) {
+    $2 = 0.11;
+    let e = Hero.tip;
+    fx.dot({
+      x: e.x,
+      y: e.y + 0.08,
+      z: e.z,
+      vx: (rnd() - 0.5) * 0.14,
+      vy: 0.55 + rnd() * 0.25,
+      vz: (rnd() - 0.5) * 0.14,
+      dr: 0.2,
+      r0: 0.07,
+      r1: 0.26,
+      life: 0.9 + rnd() * 0.4,
+      c: "#aab4cc",
+      a: 0.5,
+      k: 6,
+    });
+  }
+}
+var K2 = 0;
+function ambient(i) {
+  (fight.over === "win" && winFx(i), loseFx(i));
+  let t = cur.stage.cu || 0;
+  K2 += i * (cur.id === "ryu" ? 26 * (1 - t) : cur.id === "kyubi" ? 34 : 11 + t * 14);
+  let e = camera.position;
+  for (; K2 > 1;) {
+    K2--;
+    let n = rnd() * 6.28,
+      s = 3 + rnd() * 13,
+      r = sin(n) * s,
+      o = cos(n) * s;
+    cur.id === "ushi"
+      ? fx.dot({
+          x: r,
+          y: rnd() * 3,
+          z: o,
+          vx: 0.6 + rnd(),
+          vy: 0.3 + rnd() * 0.4,
+          dr: 0,
+          r0: 0.05 + rnd() * 0.06,
+          life: 3 + rnd() * 2,
+          c: "#ffc890",
+          fl: 0.8,
+          a: 0.9,
+        })
+      : cur.id === "musha"
+        ? rnd() < 0.35
+          ? fx.dot({ x: r, y: 0.4 + rnd() * 2, z: o, vy: 0.25, dr: 0, r0: 0.2, r1: 0.17, life: 3 + rnd() * 2, c: "#4a90ff", fl: 0.7, k: 4 })
+          : fx.dot({ x: r, y: 1 + rnd() * 3, z: o, vx: 1.6, vy: -0.1, dr: 0, r0: 0.045, life: 4, c: "#e8ecff", fl: 0.9, a: 0.7 })
+        : cur.id === "kyubi"
+          ? // 雪。カメラのまわりに降らせる
+            fx.dot({
+              x: e.x + sin(Cam.yaw) * 7 + (rnd() - 0.5) * 20,
+              y: e.y + 1 + rnd() * 5,
+              z: e.z + cos(Cam.yaw) * 7 + (rnd() - 0.5) * 20,
+              vx: -0.7 - rnd() * 0.7,
+              vy: -1.3 - rnd() * 0.8,
+              vz: (rnd() - 0.5) * 0.5,
+              dr: 0,
+              r0: 0.05 + rnd() * 0.05,
+              r1: 0.05,
+              life: 3.4 + rnd(),
+              c: "#fff6ff",
+              fl: 0.4,
+              a: 0.95,
+            })
+        : fx.dot({
+            x: e.x + (rnd() - 0.5) * 16,
+            y: e.y + 5 + rnd() * 3,
+            z: e.z + sin(Cam.yaw) * 0 + 4 + rnd() * 12,
+            vx: -3,
+            vy: -19,
+            dr: 0,
+            r0: 0.11,
+            r1: 0.11,
+            life: 0.6,
+            k: 1,
+            c: "#a8c4ee",
+            a: 0.5,
+          });
+  }
+}
+var Ua = { x: 0, y: 0, r: 60, v: vec(), on: !0 },
+  v8 = vec(0, -99, 0),
+  isTall = () => scrW < scrH * 0.9,
+  tb = () => (cur.id === "ryu" ? -13.2 : cur.id === "musha" ? -10.2 : -12),
+  TITLE_POSE = { ushi: "AB", musha: "BA", ryu: "CA", kyubi: "BC" },
+  titleMood = (i, t) =>
+    i > 2.2 && i < 3.9
+      ? { eye: [1, 0.15], look: [-0.03, 0.2] }
+      : i > 5.3 && i < 6.7
+        ? { mood: "smile", look: [0.05, -0.03] }
+        : i > 12.4 && i < 15.3
+          ? t === "musha"
+            ? { mood: "smile", look: [0.03, 0] }
+            : { mood: "fierce", look: [0.03, 0] }
+          : t === "musha" && i > 0.3 && i < 1.8
+            ? { mood: "fierce" }
+            : null;
+function updateActors(i, t) {
+  let e = fight.p,
+    n = fight.b,
+    s = cur,
+    r = lerp(prev.px, e.x, t),
+    o = lerp(prev.pz, e.z, t),
+    a = mode === "title",
+    u = n.mv && n.mv.d,
+    l = e.st,
+    c = e.t;
+  l === "idle" && (l = "");
+  let h = e.st === "dodge" && e.back2;
+  (h && (l = "back"), e.st === "heal" && e.t < 3 && (Cam.hs = sin(Cam.dir - Cam.yaw) < 0 ? -1 : 1));
+  let f = e.st === "dodge" && !h ? e.da : e.st === "heal" && e.t < 55 ? Cam.yaw + Cam.hs * (PI - 0.55) : e.dir;
+  a
+    ? ((r = isTall() ? 0.36 : 1.1), (o = isTall() ? tb() + 4.4 : -5.6), (f = PI + (isTall() ? 0.12 : 0.02)), (l = ""))
+    : mode === "intro" && ((f = 0), (l = introT > 1.2 && introT < 2 ? "charge" : ""));
+  let p = mode === "intro" && introT < 0,
+    d = fight.over === "win" && overT > 0.9;
+  if (
+    (fight.over === "win" && (l = ""),
+    (Cam.dir = a
+      ? f
+      : dampAng(
+          Cam.dir,
+          d ? Cam.yaw + PI + (isTall() ? 0.2 : 0.38) : fight.over === "lose" && !a ? Cam.yaw + PI + (isTall() ? 0.3 : 0.5) : f,
+          fight.over === "lose" ? 5 : e.st === "dodge" ? 40 : e.st === "heal" ? 13 : 26,
+          i,
+        )),
+    (heroGhost.visible = e.st !== "dead" && e.st !== "down"),
+    Hero.update({
+      x: r,
+      z: o,
+      y: 0,
+      dir: Cam.dir,
+      anim: l,
+      t: c,
+      move: a ? 0 : (e.st === "idle" && !fight.over) || e.st === "charge" || e.st === "heal" ? e.move : 0,
+      dt: i,
+      win: d,
+      wave: a && clock % 16 > 7.4 && clock % 16 < 9.6,
+      show: a ? (isTall() ? "A" : TITLE_POSE[s.id][clock % 16 < 11 ? 0 : 1]) : "",
+      vs: a || d ? 0 : sin(Cam.yaw + (Cam.oy || 0) - Cam.dir),
+      breeze: a || d ? 1 : s.id === "ryu" ? 0.7 : 0.35,
+      low: e.hp <= 30 && !a,
+      ...(a && titleMood(clock % 16, s.id)),
+      ...(p && {
+        show: "B",
+        breeze: 1.2,
+        chg: introT > -CUTIN + 0.62 ? 1.5 : 0,
+        ...(introT > -CUTIN + 0.55 ? { mood: "fierce" } : { shut: 1, look: [0.08, 0] }),
+      }),
+      ...(mode === "fight" &&
+        !fight.over && {
+          guard: 1,
+          look: inCutin() ? [-0.1 + 0.5 * smooth((e.t - 13) / 8), 0.36] : [-0.3 * clamp(3.4 / (Math.hypot(n.x - r, n.z - o) + 1.5)), 0],
+        }),
+      chg: e.st === "charge" ? clamp(e.chg / 82) * 2.4 : 0,
+    }),
+    e.st === "dodge" && !paused && mode === "fight"
+      ? (e.t < Sh && (Sh = -9),
+        e.t >= 2 &&
+          e.t - Sh >= (fight.slow > 0 ? 3 : 6) &&
+          e.t < 20 &&
+          ((Sh = e.t), Hero.root.updateMatrixWorld(!0), afterimage.shot(fight.slow > 0 ? 0.85 : 0.3)))
+      : (Sh = -9),
+    afterimage.update(mode === "fight" ? i : 9),
+    tails.update(i, mode === "fight" && !fight.over ? e.st : "", c, r, o, Cam.dir, inCutin()) &&
+      i &&
+      ((heroGhost.visible = !1),
+      fx.flash(r + sin(Cam.dir) * 1.6, 1.5, o + cos(Cam.dir) * 1.6, 0.16, "#5aa4ff"),
+      e.st === "special" && e.t < 30 && rnd() < 0.7))
+  ) {
+    let _ = rnd() * 6.283,
+      b = 1.6 + rnd() * 1.2;
+    fx.dot({
+      x: r + sin(_) * b,
+      y: 0.1 + rnd() * 0.5,
+      z: o + cos(_) * b,
+      vx: -sin(_) * 2.6,
+      vy: 1.6 + rnd() * 2,
+      vz: -cos(_) * 2.6,
+      dr: 0.6,
+      r0: 0.1 + rnd() * 0.14,
+      r1: 0.04,
+      life: 0.5,
+      c: "#5ab0ff",
+      k: 4,
+    });
+  }
+  if (
+    ((Hero.S.uFlash.value = e.st === "hurt" && c < 5 ? 0.55 : 0),
+    (Hero.S.uFade.value = e.inv > 0 && e.st === "idle" && !fight.over && fight.slow <= 0 && e.just === !1 && (fight.f >> 2) % 2 ? 0.55 : 1),
+    a || (p && introT > -CUTIN + 0.55))
+  )
+    for (let _ = 0; _ < 3; _++) {
+      let b = clock * 0.7 + _ * 2.1,
+        S = 0.95 + 0.12 * sin(clock * 1.3 + _ * 2),
+        M = 0.55 + _ * 0.5 + 0.12 * sin(clock * 1.9 + _ * 3);
+      (fx.dot({
+        x: r + cos(b) * S,
+        y: M,
+        z: o + sin(b) * S * 0.8,
+        r0: 0.17,
+        life: 0.017,
+        c: "#3f8cff",
+        k: 4,
+        ro: 0.12 * sin(clock * 2 + _),
+        sd: 0.2 + _ * 0.27,
+      }),
+        fx.dot({ x: r + cos(b) * S, y: M, z: o + sin(b) * S * 0.8, r0: 0.42, life: 0.017, c: "#2f6cff", a: 0.3 }));
+    }
+  if (e.st === "charge" && !paused && rnd() < 0.7) {
+    let _ = rnd() * 6.28;
+    fx.dot({
+      x: Hero.tip.x + sin(_) * 1.1,
+      y: Hero.tip.y + (rnd() - 0.5),
+      z: Hero.tip.z + cos(_) * 1.1,
+      vx: -sin(_) * 3,
+      vz: -cos(_) * 3,
+      dr: 0,
+      r0: 0.24,
+      r1: 0.1,
+      life: 0.33,
+      c: "#5ab4ff",
+      k: 10,
+    });
+  }
+  if (Hero.foot === 2 && !paused && mode === "fight")
+    for (let _ of [-1, 1]) fx.step(r + cos(Cam.dir) * 0.17 * _, o - sin(Cam.dir) * 0.17 * _, s.stage.dust, 1.2);
+  e.st === "idle" &&
+    e.move > 0.45 &&
+    !fight.over &&
+    !paused &&
+    mode === "fight" &&
+    Hero.foot &&
+    fx.step(r + sin(e.dir) * 0.12 + cos(e.dir) * 0.1 * Hero.foot, o + cos(e.dir) * 0.12 - sin(e.dir) * 0.1 * Hero.foot, s.stage.dust, 0.85);
+  let v = { a1: [6, 14], a2: [6, 14], a3: [6, 23], a4: [12, 22], thrust: [8, 24], shoot: [2, 9] }[e.st];
+  heroTrail.update(
+    fight.stop ? i * 0.2 : i,
+    !!v && e.t >= v[0] && e.t <= v[1] && !paused,
+    Je.copy(Hero.tip).lerp(Hero.tip0, 1.9),
+    ln.copy(Hero.tip).lerp(Hero.tip0, -0.3),
+  );
+  let m = Object.create(n);
+  if (
+    ((m.x = lerp(prev.bx, n.x, t)),
+    (m.z = lerp(prev.bz, n.z, t)),
+    (m.y = lerp(prev.by, n.y, t)),
+    (m.dir = prev.bd + wrapAng(n.dir - prev.bd) * t),
+    hypot(n.x - prev.bx, n.z - prev.bz) > 3 && ((m.x = n.x), (m.z = n.z)),
+    a &&
+      ((m.x = isTall() ? (s.id === "musha" ? -1.1 : -1.3) : s.id === "ryu" ? -3.5 : (s.id === "musha", -2.5)),
+      (m.z = s.id === "musha" ? (isTall() ? 0.4 : 1.5) : s.id === "ryu" ? 6.2 : 3),
+      (m.dir = PI + 0.1)),
+    n.st === "dead" && fight.over === "win")
+  ) {
+    if (!s.kb) {
+      let b = n.x - e.x,
+        S = n.z - e.z,
+        M = hypot(b, S) || 1,
+        y = max(0, { ushi: 5.4, musha: 3.7, ryu: 7.4, kyubi: 4.8 }[s.id] - M),
+        x = n.x + (b / M) * y,
+        A = n.z + (S / M) * y,
+        E = max(1, hypot(x, A) / 10.5);
+      ((x /= E), (A /= E), (s.kb = [x - n.x, A - n.z]));
+    }
+    let _ = 1 - (1 - clamp(n.t / 44)) ** 3;
+    ((m.x += s.kb[0] * _), (m.z += s.kb[1] * _), s.id !== "ryu" && (m.y += sin(PI * clamp(n.t / 26)) * 0.5));
+  } else s.kb = null;
+  if (
+    (s.b.update(fight, m, i, mode === "intro" ? "intro" : n.st, mode === "intro" ? max(0, introT) * 60 : n.t),
+    (bossFlash *= Math.exp(-i * 13)),
+    (s.b.S.uFlash.value = min(0.75, bossFlash) + (n.guard ? 0.12 + 0.08 * sin(clock * 12) : 0)),
+    s.b.S.uFlashC.value.set(n.guard ? "#6fb8ff" : "#ffffff"),
+    (s.em = damp(s.em ?? 1, n.st === "dead" ? -0.4 : n.st === "down" ? 0.3 : 1 + (n.phase - 1) * 0.35 + (n.st === "break" ? 1 : 0), 7, i)),
+    (s.b.S.uEm.value = s.em),
+    fight.b.phase > 1 && !paused && !fight.over && n.vis > 0.5 && !s.b.tails && rnd() < 0.12 * fight.b.phase)
+  ) {
+    let _ = s.b.head3(Je);
+    fx.dot({
+      x: _.x + (rnd() - 0.5) * 2,
+      y: _.y - rnd() * 1.6,
+      z: _.z + (rnd() - 0.5) * 2,
+      vy: 1.4,
+      r0: 0.42,
+      r1: 0.2,
+      life: 0.7,
+      k: 4,
+      c: { ushi: "#ff4a2a", musha: "#4a78ff", kyubi: "#c050ff" }[s.id] || "#4ab0ff",
+    });
+  }
+  s.b.tails && !paused && !fight.over && tailFire(s.b, n);
+  n.guard &&
+    rnd() < 0.5 &&
+    fx.dot({ x: m.x + (rnd() - 0.5) * 2, y: rnd() * 3, z: m.z + (rnd() - 0.5) * 2, vy: 1.6, r0: 0.3, r1: 0, life: 0.5, k: 1, c: "#8fd0ff" });
+  let g =
+    s.id === "musha"
+      ? [[s.b.tip0, s.b.tip]]
+      : (s.b.hands || []).map((_) => [
+          Je.copy(_)
+            .setY(_.y + 0.7)
+            .clone(),
+          ln
+            .copy(_)
+            .setY(_.y - 0.35)
+            .clone(),
+        ]);
+  if (
+    (s.tr.forEach((_, b) => {
+      let [S, M] = g[b],
+        y = M.distanceTo(s.ps[b]) / max(i, 0.004);
+      (s.ps[b].copy(M), _.update(i, mode === "fight" && n.st === "move" && !n.air && y > (s.id === "musha" ? 11 : 13) && y < 160, S, M));
+    }),
+    s.gh.length)
+  ) {
+    let _ = u && u.c && n.mv.id === "bunshin" ? u.c.filter((b) => !(b.real && n.t > b.hit) && n.t - b.hit < 26) : [];
+    s.gh.forEach((b, S) => {
+      let M = _[S];
+      if (!M) {
+        b.root.visible = !1;
+        return;
+      }
+      let y = n.t - M.hit,
+        x = clamp(y / 5) * 11,
+        A = Object.create(n);
+      ((A.x = M.x + sin(M.a) * x),
+        (A.z = M.z + cos(M.a) * x),
+        (A.y = 0),
+        (A.dir = M.a),
+        (A.vis = clamp((n.t - M.t0) / 10) * clamp(1 - (y - 8) / 16)),
+        (A.gone = !1),
+        b.update(fight, A, i, "clone", y));
+    });
+  }
+  n.gone ? (s.b.root.visible = s.id === "ryu" || !n.gone) : s.id !== "musha" && (s.b.root.visible = s.b.S.uDis.value < 1);
+}
+function updateCamera(i, t) {
+  ((cur.b.S.uNear.value = mode === "fight" ? cur.nr : 0.01),
+    (cur.stage.S.uNear.value = (mode === "intro" && introT < 0) || inCutin() ? 0.5 : fight.over && overT > 1 && mode === "fight" ? 4.6 : 9),
+    (U3 ??= Hero.S.uNear.value),
+    (Hero.S.uNear.value = inCutin() ? 0.01 : U3));
+  let e = fight.p,
+    n = fight.b,
+    s = scrW / scrH,
+    r = s < 0.9;
+  camera.fov = (r ? 66 : 50) - (fight.over === "win" ? 9 * smooth(min(overT / 0.2, (1.4 - overT) / 0.6)) : 0);
+  let o = lerp(prev.px, e.x, t),
+    a = lerp(prev.pz, e.z, t),
+    u = 8;
+  if (mode === "title") {
+    let c = sin(clock * 0.13) * (r ? 0.05 : 0.09),
+      h = 3.8;
+    if (r) {
+      let f = tb();
+      (Je.set(sin(c) * 6, 1.25 + sin(clock * 0.21) * 0.06, f), ln.set(0, -1.05, f + 10));
+    } else (Je.set(1.1 + sin(c) * h, 1.32 + sin(clock * 0.21) * 0.07, -5.6 - cos(c) * h), ln.set(1.1 - sin(c) * h + 0.1, 1.1, -5.6 + cos(c) * h));
+    (Cam.p.lerp(Je, introT < 0.1 ? 1 : 1 - Math.exp(-3 * i)), Cam.l.copy(ln));
+  } else if (mode === "intro" && introT < 0) {
+    let c = smooth((introT + CUTIN) / CUTIN);
+    (Je.set(o + lerp(1.15, 0.62, c), lerp(0.72, 0.92, c), a + (r ? 3.1 : lerp(2.5, 2.05, c))),
+      ln.set(o + (r ? 0 : lerp(0.3, 0.38, c)), r ? 1.05 : 1.12, a),
+      Cam.p.copy(Je),
+      Cam.l.copy(ln),
+      (Cam.yaw = 0));
+  } else if (mode === "intro") {
+    let c = smooth((introT - 1.55) / 1.1),
+      h = smooth(introT / 1.5),
+      f = Cam.ih;
+    (cur.b.head3(Je), introT < 0.06 ? f.copy(Je) : f.lerp(Je, 1 - Math.exp(-5.5 * i)));
+    let p = lerp({ ushi: 5.2, musha: 3.6, ryu: 6.4, kyubi: 4.4 }[cur.id], { ushi: 9.4, musha: 7.4, ryu: 10.8, kyubi: 8.8 }[cur.id], h) * (r ? 1.45 : 1),
+      d = r ? 0 : p * 0.13;
+    (Je.set(f.x + p * lerp(0.56, 0.34, h), max(0.75, lerp(f.y - 0.5, 1.5, h)), f.z - p * 0.84),
+      ln.set(f.x + d, lerp(f.y, f.y * 0.56, h) - (r ? p * 0.1 : 0), f.z),
+      Je.lerp(G3.set(0, 3, -13.4), c),
+      ln.lerp(G3.set(0, 1.7, -1), c),
+      Cam.p.copy(Je),
+      Cam.l.copy(ln),
+      (Cam.yaw = 0));
+  } else if (fight.over && (fight.over === "win" || overT > 0.7)) {
+    let c = fight.over === "win";
+    !c && fight.dist() > 0.3 && (Cam.yaw = dampAng(Cam.yaw, Math.atan2(n.x - e.x, n.z - e.z), 9, i));
+    let h = Cam.yaw + (c && overT > 1.3 ? (r ? 0.2 : 0.38) : 0),
+      f = sin(h),
+      p = cos(h),
+      d = r ? 0 : c ? 1.05 : 1.15,
+      v = c ? 4.3 : { ushi: 4.3, musha: 5, ryu: 5.6, kyubi: 5 }[cur.id] + (r ? 0.5 : 0),
+      m = { ushi: 0.92, musha: 1.18, ryu: 1.5, kyubi: 1.2 }[cur.id];
+    (!c || overT > 1.3
+      ? (Je.set(o - f * v, c ? 1.35 : 1.25, a - p * v), ln.set(o - p * d, r ? (c ? 0.1 : m - 0.7) : c ? 0.95 : m, a + f * d))
+      : (Je.copy(Cam.p), ln.set(n.x, 1.8, n.z)),
+      Cam.p.lerp(Je, 1 - Math.exp(-2.6 * i)),
+      Cam.l.lerp(ln, 1 - Math.exp(-4 * i)));
+  } else if (inCutin()) {
+    Cam.cs || ((Cam.cs = 1), (Cam.kp = Cam.p.clone()), (Cam.kl = Cam.l.clone()));
+    let c = smooth((e.t - 3) / 25),
+      h = e.dir + 0.5 - 0.12 * c,
+      f = lerp(1.65, 2.95, c) * (r ? 1.3 : 1);
+    (ln.setFromMatrixPosition(Hero.neck.matrixWorld),
+      (ln.y += lerp(0.34, 0.2, c)),
+      Je.set(o + sin(h) * f, ln.y - lerp(0.2, 0.42, c), a + cos(h) * f),
+      Cam.p.copy(Je),
+      Cam.l.copy(ln),
+      (cur.b.root.visible = !1));
+  } else {
+    (Cam.cs && ((Cam.cs = 0), Cam.p.copy(Cam.kp), Cam.l.copy(Cam.kl), (cur.b.root.visible = !0)),
+      (Cam.sp = damp(Cam.sp || 0, e.st === "special" && e.t < 34 ? 1 : 0, e.st === "special" && e.t < 34 ? 7 : 4, i)));
+    let c = Save.opt.look * 52e-5;
+    ((Input.look[0] || Input.look[1]) &&
+      ((Cam.oy -= Input.look[0] * c), (Cam.op += Input.look[1] * c * (Save.opt.inv ? -1 : 1) * 0.8), (Cam.ot = 1.1)),
+      (Input.look = [0, 0]),
+      (Cam.oy = clamp(Cam.oy, -PI, PI)),
+      (Cam.op = clamp(Cam.op, -0.35, 0.75)),
+      (Cam.ot -= i),
+      Cam.ot < 0 && ((Cam.oy = damp(Cam.oy, 0, 2.6, i)), (Cam.op = damp(Cam.op, 0, 2.6, i))));
+    let h = fight.dist(),
+      f = n.gone || n.air;
+    h > 0.8 && (Cam.yaw = dampAng(Cam.yaw, Math.atan2(n.x - e.x, n.z - e.z), (f ? 1.2 : 5.5) * clamp((h - 0.6) / 3, 0.12, 1), i));
+    let p = cur.id === "musha" ? 0 : 0.8;
+    ((Cam.d = damp(Cam.d, 6.4 + p + (f ? 2 : 0) + (r ? 1.6 : 0) + clamp((h - 6) * 0.14, 0, 1.3), 3, i)),
+      (Cam.h = damp(Cam.h, 2.9 + p * 0.5 + (f ? 1.6 : 0) + clamp((4.5 - h) * 0.32, 0, 1.2), 3, i)));
+    let d = Cam.yaw + Cam.oy,
+      v = Cam.op,
+      m = Cam.d * (1 - 0.2 * Cam.sp) * cos(v);
+    Je.set(o - sin(d) * m, max(0.7, Cam.h * (1 - 0.3 * Cam.sp) + Cam.d * sin(v)), a - cos(d) * m);
+    let g = clamp(h * 0.42, 1.4, 4.2);
+    (ln.set(o + sin(d) * g, lerp(1.35, cur.id === "ryu" ? 2.1 : 1.8, clamp(h / 8)) + (n.y || 0) * 0.12 - (r ? 0.7 : 0), a + cos(d) * g),
+      Cam.p.lerp(Je, 1 - Math.exp(-13 * i)),
+      Cam.l.lerp(ln, 1 - Math.exp(-11 * i)),
+      (u = 1));
+  }
+  let l = ((fx.shake * Save.opt.shake) / 6) * 0.42;
+  (camera.position.copy(Cam.p),
+    (camera.position.x += (rnd() - 0.5) * l),
+    (camera.position.y += (rnd() - 0.5) * l),
+    (camera.position.z += (rnd() - 0.5) * l),
+    camera.lookAt(Cam.l),
+    l > 0.01 && camera.rotateZ((rnd() - 0.5) * l * 0.1),
+    camera.updateProjectionMatrix(),
+    camera.updateMatrixWorld(),
+    Je.set(o, 1.35, a).project(camera),
+    (Ua.x = ((Je.x + 1) / 2) * scrW),
+    (Ua.y = ((1 - Je.y) / 2) * scrH),
+    (Ua.r = scrH * 0.075),
+    Ua.v.setFromMatrixPosition(Hero.neck.matrixWorld),
+    (Ua.v.y += 0.42),
+    Ua.v.applyMatrix4(camera.matrixWorldInverse),
+    (Ua.k = inCutin() || (mode === "intro" && introT < 0) ? 1.7 : 1));
+}
+/** 玉藻の尾の先の火。業火のまえは、ひとつずつ灯っていく */
+function tailFire(m, b) {
+  let mv = b.st === "move" && b.mv,
+    lit = mv && mv.id === "gouka" ? (b.t > mv.d.T[3] ? 0 : (b.t / mv.d.T[0]) * 9.2) : 0;
+  m.tails.forEach((T, i) => {
+    let on = i < lit;
+    if (on) {
+      let r = 0.5 + 0.06 * sin(clock * 9 + i * 2);
+      fx.dot({ x: T.tip.x, y: T.tip.y + 0.3, z: T.tip.z, vy: 0.6, dr: 0, r0: r, life: 0.02, c: FOXC[1], k: 4, ro: 0, sd: (i * 0.23) % 1 });
+      fx.dot({ x: T.tip.x, y: T.tip.y + 0.2, z: T.tip.z, r0: 1.3, life: 0.02, c: FOXC[0], a: 0.3 });
+    } else if (b.phase > 1 && b.vis > 0.5 && !b.gone && rnd() < 0.022 * b.phase)
+      fx.dot({ x: T.tip.x, y: T.tip.y, z: T.tip.z, vy: 1.3, r0: 0.34, r1: 0.12, life: 0.6, k: 4, c: FOXC[floor(rnd() * 2.3)] });
+  });
+}
+var W3 = 0,
+  Z2 = 1,
+  Mh = { n: 0, ms: 0 };
+function readInput() {
+  let [i, t] = Input.move(),
+    e = Cam.yaw + Cam.oy,
+    n = Input.take();
+  return {
+    mx: sin(e) * t - cos(e) * i,
+    mz: cos(e) * t + sin(e) * i,
+    attack: n.attack,
+    hold: !!Input.held.attack,
+    dodge: n.dodge,
+    thrust: n.thrust,
+    special: n.special,
+    heal: n.heal,
+  };
+}
+function loop(i) {
+  requestAnimationFrame(loop);
+  let t = min(0.1, (i - W3) / 1e3 || 0.016);
+  ((W3 = i), window.__hold || frame(t));
+}
+function frame(i) {
+  let t = performance.now();
+  (pollPad(i),
+    mode === "fight" &&
+      !paused &&
+      Save.opt.q < 0 &&
+      autoQ > 0 &&
+      ((_h = i > 0.0245 ? _h + i : max(0, _h - i * 1.5)), _h > 2.5 && ((_h = 0), autoQ--, resize())));
+  let e = i;
+  if (((clock += e), (introT += paused ? 0 : e), mode === "intro")) {
+    let u = introT - e;
+    (introT > 0.3 && u <= 0.3 && UI.name.classList.add("on"), introT >= 0 && u < 0 && sfx("taiko", 0.8), introT > 2.7 && beginFight());
+  }
+  if (mode === "fight" && !paused) {
+    if (((Z2 = fight.over && overT < 0.9 ? 0.3 : 1), fight.over)) {
+      ((overT += e),
+        fight.over === "win" && overT > 0.9 && overT - e <= 0.9 && (playSong("win", 0, { fade: 0.1 }), (Oc = 9), show()),
+        fight.over === "lose" && overT > 0.8 && overT - e <= 0.8 && (playSong("lose", 0, { fade: 0.1 }), show()));
+      let l = fight.over === "win" ? 3.4 : 1.7;
+      overT > l && overT - e <= l && showResult(fight.over === "win");
+    }
+    Uc += e * 60 * Z2;
+    let u = 0;
+    for (; Uc >= 1 && u < 7;) {
+      (Uc--, u++);
+      let l = window.__bot ? window.__bot(fight, readInput()) : readInput();
+      (ng(), fight.step(l));
+      for (let c of fight.ev.slice()) onEvent(c);
+    }
+    (u >= 7 && (Uc = 0), (e *= Z2));
+  } else mode === "title" && ((fight.b.t += e * 60), fight.f++);
+  paused && (e = 0);
+  let n = mode === "fight" ? clamp(Uc) : 1,
+    s = max(e, 1e-5),
+    r = fight.slow > 0 && mode === "fight" ? e * 0.4 : e;
+  (e > 0 || !Mh.n
+    ? (updateActors(s, n),
+      cur.stage.calm(fight.over === "win" && mode === "fight" ? smooth((overT - 1.4) / 1.7) : 0),
+      cur.stage.tick(r, () => {
+        mode !== "title" && sfx("farthunder", 0.35);
+      }),
+      updateCamera(i, n),
+      ambient(r),
+      fx.update(fight, r, camera, cur.b.mouth || v8, scrW, scrH, Ua, cur.stage))
+    : updateCamera(i, n),
+    (Yp = max(0, Yp - e)),
+    (Oc = max(0, Oc - e)),
+    mode === "fight" && updateHud(fight, e, Yp > 0, Oc > 0),
+    (whiteOut *= Math.exp(-i * 7)));
+  let o = +UI.hurt.style.opacity || 0,
+    a = mode === "fight" && fight.p.hp <= 30 && !fight.over ? 0.35 + 0.12 * sin(clock * 5) : 0;
+  if (
+    ((o > 0.01 || a) && (UI.hurt.style.opacity = max(a, o * Math.exp(-i * 3.4)).toFixed(3)),
+    (W2 = damp(W2, fight.slow > 0 && mode === "fight" && !fight.over ? 1 : 0, 12, i)),
+    Js)
+  ) {
+    let u = ig.uniforms;
+    ((u.uSlow.value = W2), (u.uW.value = whiteOut > 0.01 ? whiteOut : 0), Js.render(i));
+  } else renderer.render(scene, camera);
+  (Mh.n++, (Mh.ms = Mh.ms * 0.95 + (performance.now() - t) * 0.05));
+}
+resize();
+show();
+choose(sel, !0);
+toTitle(!0);
+frame(0.016);
+document.getElementById("cur").classList.add("off");
+requestAnimationFrame(loop);
+window.__game = {
+  get F() {
+    return fight;
+  },
+  get mode() {
+    return mode;
+  },
+  get over() {
+    return overT;
+  },
+  start: startFight,
+  begin: beginFight,
+  toTitle: toTitle,
+  choose: choose,
+  step: frame,
+  stat: Mh,
+  R: renderer,
+  cam: camera,
+  C: Cam,
+  fx: fx,
+  save: Save,
+  onEv: onEvent,
+  I: Input,
+  hero: Hero,
+  get cur() {
+    return cur;
+  },
+  result: showResult,
+  music: Music,
+  DODGE: DODGE,
+  ARENA: 13.5,
+};

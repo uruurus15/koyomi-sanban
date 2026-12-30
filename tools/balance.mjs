@@ -1,0 +1,110 @@
+// 画面なしで戦いを回し、勝率・時間・技ごとの被害を調べる。
+//   node tools/balance.mjs [boss|all] [回数] [やさしい=1]
+import { readFileSync, readdirSync } from "node:fs";
+const dir = new URL("../src/game/", import.meta.url).pathname;
+const src = readdirSync(dir).filter((f) => /^0/.test(f)).sort().map((f) => readFileSync(dir + f, "utf8")).join("\n");
+const G = new Function(src + "\nreturn { Fight, BOSSES, ORDER, inHazard, DODGE };")();
+const { Fight, BOSSES, inHazard } = G;
+const [who = "all", N = 200, ease = 0] = process.argv.slice(2);
+
+const rng = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 4294967296);
+/** miss: 予告を見落とす率 / lead: よけ始めの平均(当たる何フレーム前か) / jit: そのぶれ / greed: 予告中も殴り続ける度合い */
+const SKILL = {
+  はじめて: { miss: 0.3, lead: 13, jit: 9, greed: 0.75, react: 20, just: 0 },
+  ふつう: { miss: 0.12, lead: 9, jit: 5, greed: 0.5, react: 14, just: 0 },
+  うまい: { miss: 0.03, lead: 6, jit: 2, greed: 0.35, react: 11, just: 1 },
+};
+function bot(sk, r) {
+  const seen = new Map();
+  let holdF = 0, prevIn = {};
+  return (f) => {
+    const p = f.p, b = f.b, o = { mx: 0, mz: 0 };
+    const plan = (h) => {
+      let q = seen.get(h);
+      if (!q) seen.set(h, (q = { miss: r() < sk.miss, lead: Math.max(2, sk.lead + (r() * 2 - 1) * sk.jit), born: f.f }));
+      return q;
+    };
+    let soon = 99, dir = null, must = null, run = null;
+    for (const h of f.haz) {
+      const q = plan(h);
+      if (q.miss || f.f - q.born < sk.react || (!h.dmg && h.look !== "dash")) continue;
+      const T = -h.t, k = h.kind;
+      if (k === "ring") {
+        if (h.t < -8) continue;
+        const d = Math.hypot(p.x - h.x, p.z - h.z) - h.rr - h.w / 2 - 0.2, eta = (d / h.v) * 60;
+        if (eta > -4 && eta < 40 && eta < soon) { soon = eta; if (eta <= Math.min(q.lead, 9)) must = Math.atan2(h.x - p.x, h.z - p.z); }
+        continue;
+      }
+      if (h.t > h.act) continue;
+      const live = h.sweep && h.t >= 0;
+      const at = live ? { ...h, a: h.a + (h.sweep / 60) * 10, w: h.w + 0.8 } : h.look === "dash" ? { ...h, w: h.w + 0.8 } : h;
+      if (!inHazard(at, p.x, p.z) && !(live && inHazard(h, p.x, p.z))) continue;
+      if (T > 70) continue;
+      const eta = Math.max(0, live ? 6 : T);
+      // いちばん近い逃げ道を 16 方向からさがす
+      let best = null, bd = 9;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        for (let d = 0.5; d < 8; d += 0.5) {
+          const x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
+          if (Math.hypot(x, z) > 13) break;
+          if (!f.haz.some((g) => g.kind !== "ring" && g.dmg && -g.t < T + 14 && g.t <= g.act && inHazard(g, x, z))) { if (d < bd) (bd = d), (best = a); break; }
+        }
+      }
+      if (eta < soon) {
+        soon = eta; run = best; dir = best;
+        const walk = (bd / 6) * 60 + 4;
+        if (eta > walk + 24 * (1 - sk.greed)) run = null; // まだ殴れる
+        if (eta <= q.lead && (sk.just || bd > 0.3)) must = best ?? Math.atan2(p.x - b.x, p.z - b.z) + 1.5;
+      }
+    }
+    for (const s of f.shots) {
+      if (s.own) continue;
+      const q = plan(s), vx = s.vx, vz = s.vz, v = Math.hypot(vx, vz);
+      if (q.miss || v < 1) continue;
+      const rx = p.x - s.x, rz = p.z - s.z, t = (rx * vx + rz * vz) / (v * v), off = Math.hypot(rx - vx * t, rz - vz * t);
+      if (t < 0 || t > 1.2 || off > s.r + 0.6) continue;
+      const eta = Math.max(0, (Math.hypot(rx, rz) - s.r - 0.4) / v) * 60;
+      if (eta < soon) {
+        soon = eta;
+        const side = rx * vz - rz * vx > 0 ? 1 : -1, a = Math.atan2(vx, vz);
+        run = a + side * 1.57;
+        if (eta <= Math.min(q.lead, 10)) must = a + side * 1.9;
+      }
+    }
+    if (must !== null && f.p.dodges > 0) { o.mx = Math.sin(must); o.mz = Math.cos(must); o.dodge = !prevIn.dodge; prevIn = o; return o; }
+    if (run !== null) { o.mx = Math.sin(run); o.mz = Math.cos(run); prevIn = o; return o; }
+    if (p.hp < 48 && p.heals > 0 && (soon > 50) && f.dist() > 4.5 && p.st === "idle") o.heal = !prevIn.heal;
+    if (p.hp < 48 && p.heals > 0 && soon > 40 && f.dist() <= 4.5) { const a = Math.atan2(p.x - b.x, p.z - b.z); o.mx = Math.sin(a); o.mz = Math.cos(a); prevIn = o; return o; }
+    const n = f.near(), open = b.st !== "break" && !b.gone && b.vis > 0.5;
+    if (open && p.gauge >= 100 && soon > 25 && r() < 0.1) o.special = 1;
+    if (open && n < 6 && p.cd <= 0 && soon > 30 && r() < 0.05) o.thrust = 1;
+    if (n < 2.4 && open) { if (f.f % 6 === 0 && (b.st === "down" || r() < 0.75)) o.attack = 1; }
+    else if (n < 80) { const a = f.aimDir(), w = 0.25 * Math.sin(f.f / 60); o.mx = Math.sin(a + w); o.mz = Math.cos(a + w); if (n < 3) (o.mx *= 0.5), (o.mz *= 0.5); }
+    prevIn = o;
+    return o;
+  };
+}
+const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+for (const id of who === "all" ? Object.keys(BOSSES) : [who]) {
+  console.log(`\n■ ${BOSSES[id].name}`);
+  for (const [nm, sk] of Object.entries(SKILL)) {
+    let win = 0; const T = [], D = [], left = [], by = {}, use = {}, ph = [0, 0, 0, 0];
+    for (let s = 1; s <= +N; s++) {
+      const f = new Fight(BOSSES[id], { seed: s * 7919, ...(ease ? { ease: +ease } : {}) }), b = bot(sk, rng(s * 31 + 5));
+      while (!f.over && f.f < 60 * 420) {
+        f.step(b(f));
+        for (const e of f.ev) {
+          if (e.type === "ouch") { const k = f.lastMv || "?"; by[k] = (by[k] || 0) + e.d; }
+          if (e.type === "move") { f.lastMv = e.id; use[e.id] = (use[e.id] || 0) + 1; }
+          if (e.type === "break") f.lastMv = "roar";
+        }
+        if (!isFinite(f.b.x + f.b.z + f.p.x + f.p.z)) throw new Error("NaN " + id + " " + f.lastMv);
+      }
+      if (f.over === "win") win++, T.push(f.f / 60); else ph[f.b.phase]++, left.push(f.b.hp / f.b.hpMax);
+      D.push(f.stats.dmg);
+    }
+    console.log(`${nm.padEnd(5, "　")} 勝率 ${((win / N) * 100).toFixed(0).padStart(3)}%  時間 ${avg(T).toFixed(0).padStart(3)}秒  被害 ${avg(D).toFixed(0).padStart(3)}  負けの段 ${ph.slice(1).join("/")}`);
+    if (nm === "ふつう") console.log("   一回あたりの被害: " + Object.entries(by).sort((a, b) => b[1] / (use[b[0]] || N) - a[1] / (use[a[0]] || N)).map(([k, v]) => `${k} ${(v / (use[k] || N)).toFixed(1)}×${((use[k] || 0) / N).toFixed(1)}`).join("  "));
+  }
+}
