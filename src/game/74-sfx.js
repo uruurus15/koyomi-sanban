@@ -523,6 +523,9 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     appear: () => sfx("vanish", 0.8, 1.4),
     clone: () => sfx("vanish", 0.5, 1.5),
     stance: () => sfx("stance", 1),
+    ikki: () => (sfx("stance", 0.9, 0.7), sfx("taiko", 0.6, 0.8)),
+    hirameki: () => (sfx("glint", 1.3, 1.25), sfx("hyosi", 0.9, 1.3)),
+    tsubaze: () => (sfx("kan", 1.2, 1.3), sfx("breakk", 1, 1.2), sfx("glint", 1, 0.8)),
     parry: () => {
       (sfx("parry", 1.2), Y0());
     },

@@ -29,6 +29,13 @@ function bot(sk, r) {
       const k = dm.R.findIndex(([a, u]) => f.b.t < u + dm.L);
       if (!plan(dm.R[k]).miss) return (prevIn = o);
     }
+    // 一騎打ち: 光るまで待ち、光ったら振る
+    const ik = f.b.mv && f.b.mv.id === "ikki" && f.b.mv.d;
+    if (ik && !ik.st && f.b.t > 30) {
+      if (!plan(ik).miss) return (prevIn = o);
+    } else if (ik && ik.st === 1 && !plan(ik).miss && f.b.t >= ik.G + sk.react + 4 + (plan(ik).lead & 3)) {
+      if (f.f % 5 === 0) return (prevIn = { ...o, attack: 1 });
+    }
     let soon = 99, dir = null, must = null, run = null;
     for (const h of f.haz) {
       const q = plan(h);

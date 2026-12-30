@@ -3,7 +3,7 @@ var XS = (i, t, e) => atan2(i.p.x - t, i.p.z - e),
     id: "musha",
     name: "朧武者",
     title: "月夜の亡霊",
-    hp: 3700,
+    hp: 4100,
     poise: 140,
     rad: 1,
     gap: [42, 30, 20],
@@ -303,6 +303,85 @@ var XS = (i, t, e) => atan2(i.p.x - t, i.p.z - e),
               (!i.hit && n < 98 && turnTo(e, t, 0.06 * s),
                 i.hit && n > i.hit + 30 && !i.s && ((i.s = 1), t.emit("blade", { big: 1 })),
                 i.hit && n > i.hit + 62 && t.endMove());
+            },
+          };
+        },
+      },
+      /* 一騎打ち: 刀を納めて、にらみ合う。刃が光ってから斬るまでのあいだに杖を振れば、打ちかえせる。
+         光るまえに振ると、お手つき。すぐに斬られる */
+      ikki: {
+        ph: 2,
+        w: (d, a, ph, f) => ((f.b.d.ik ?? -9e3) > f.f - 1700 ? 0 : d < 9 ? 5 : 1.5),
+        make: (f, b) => {
+          b.d.ik = f.f;
+          let A = 44,
+            G = A + 40 + ((f.rnd() * 86) | 0),
+            Q = b.phase > 2 ? 24 : 28,
+            d = { G, C: G + Q, st: 0, k: -1 },
+            cut = (f, b, q) => {
+              let w = f.angTo();
+              b.dir = w;
+              d.C = b.t + q;
+              d.h = f.strike({ kind: "line", len: 14, w: 2.1, delay: q, act: 5, dmg: 30, kb: 8, look: "iai" });
+            };
+          return {
+            dur: G + Q + 60,
+            rest: 22,
+            d,
+            ev: [
+              [4, (f) => f.emit("ikki")],
+              [A, (f, b) => ((b.guard = () => 0), f.emit("stance"))],
+            ],
+            step: (f, b, t, dt) => {
+              let p = f.p,
+                sw = p.st[0] === "a" && p.st.length === 2 && p.t <= 2;
+              if (t < A || (!d.st && t < G)) turnTo(b, f, 0.12 * dt);
+              if (t < A) {
+                let q = f.dist();
+                q > 5.2 && advance(b, 6, dt);
+                q < 3.6 && advance(b, -4, dt);
+                return;
+              }
+              if (d.st === 0 && t < G && sw) {
+                // お手つき
+                d.st = 3;
+                b.guard = null;
+                f.emit("glint", { big: 1 });
+                f.emit("otetsuki");
+                cut(f, b, 19);
+              } else if (d.st === 0 && t >= G) {
+                d.st = 1;
+                f.emit("glint", { big: 1 });
+                f.emit("hirameki");
+                cut(f, b, Q);
+              } else if (d.st === 1 && t < d.C && sw) {
+                // 打ちかえした
+                d.st = 2;
+                b.guard = null;
+                f.haz = f.haz.filter((h) => h !== d.h);
+                f.emit("tsubaze", { x: (p.x + b.x) / 2, z: (p.z + b.z) / 2 });
+                f.gain(20);
+                p.inv = max(p.inv, 40);
+                f.slow = max(f.slow, 30);
+                f.hurt(60, "a4", 0);
+                b.st === "move" && f.topple(130);
+                return;
+              }
+              if (d.st && t >= d.C && d.k < 0) {
+                d.k = t;
+                b.guard = null;
+                d.h.on = "";
+                ((d.x0 = b.x), (d.z0 = b.z));
+                let c = 12;
+                for (; c > 0 && hypot(b.x + sin(b.dir) * c, b.z + cos(b.dir) * c) > 12.3; ) c -= 0.25;
+                ((d.x1 = b.x + sin(b.dir) * c), (d.z1 = b.z + cos(b.dir) * c));
+                f.emit("iai", { x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1 });
+              }
+              if (d.k >= 0) {
+                let c = clampN((t - d.k) / 5, 0, 1);
+                if (c < 1 || !d.e) ((b.x = d.x0 + (d.x1 - d.x0) * c), (b.z = d.z0 + (d.z1 - d.z0) * c), (b.air = c < 1), c >= 1 && (d.e = 1));
+                t > d.k + 52 && f.endMove();
+              }
             },
           };
         },

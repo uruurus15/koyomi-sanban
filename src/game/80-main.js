@@ -1475,6 +1475,23 @@ function onEvent(i) {
     case "stance":
       fx.ring(e.x, e.z, "#6fb8ff", 3, 0.6);
       break;
+    case "ikki":
+      (fx.ring(e.x, e.z, "#9fd0ff", 5, 0.9), tell("刃が光るまで、振るな", 3));
+      break;
+    case "hirameki":
+      (fx.kick(0.16), rumble(60, 0.5), fx.ring(e.x, e.z, "#ffffff", 3.4, 0.3), (whiteOut = 0.1));
+      break;
+    case "otetsuki":
+      tell("お手つき", 1.2);
+      break;
+    case "tsubaze":
+      (fx.spark(i.x, 1.6, i.z, 3.2, "#fff0c0"), fx.ring(i.x, i.z, "#ffe6a0", 6, 0.5), fx.kick(0.9), (whiteOut = 0.3), rumble(260, 1));
+      for (let k = 0; k < 16; k++) {
+        let a = rnd() * 6.283;
+        fx.dot({ x: i.x, y: 1.6, z: i.z, vx: cos(a) * (5 + rnd() * 9), vy: (rnd() - 0.2) * 9, vz: sin(a) * (5 + rnd() * 9), dr: 2.4, r0: 0.16, r1: 0.03, life: 0.6, k: 1, c: k % 3 ? "#ffd070" : "#ffffff" });
+      }
+      tell("みごと。はじき返した", 1.8);
+      break;
     case "parry":
       (fx.spark((t.x + e.x) / 2, 1.5, (t.z + e.z) / 2, 1.9, "#9fd0ff"), fx.kick(0.4), (whiteOut = 0.12));
       break;
@@ -2426,7 +2443,7 @@ function frame(i) {
     a = mode === "fight" && fight.p.hp <= 30 && !fight.over ? 0.35 + 0.12 * sin(clock * 5) : 0;
   if (
     ((o > 0.01 || a) && (UI.hurt.style.opacity = max(a, o * Math.exp(-i * 3.4)).toFixed(3)),
-    (W2 = damp(W2, mode === "fight" && !fight.over ? (fight.slow > 0 ? 1 : fight.toki > 0 ? 0.42 : 0) : 0, 12, i)),
+    (W2 = damp(W2, mode === "fight" && !fight.over ? (fight.slow > 0 ? 1 : fight.toki > 0 ? 0.42 : fight.b.mv && fight.b.mv.id === "ikki" && !fight.b.mv.d.st ? 0.62 : 0) : 0, 12, i)),
     Js)
   ) {
     let u = ig.uniforms;

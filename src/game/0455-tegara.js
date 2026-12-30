@@ -3,7 +3,7 @@
 var TEGARA = {
     // 相手ごと
     ushi: { of: "ushi", s: "角", name: "角くぐり", t: "突進か、角の突きを、直前によけて勝つ。", ok: (f) => f.jst("tosshin") + f.jst("tsuno") > 0 },
-    musha: { of: "musha", s: "刃", name: "居合やぶり", t: "居合を、直前によけて勝つ。", ok: (f) => f.jst("iai") > 0 },
+    musha: { of: "musha", s: "刃", name: "一騎打ち", t: "一騎打ちで、刃が光った瞬間に打ちかえして勝つ。", ok: (f) => f.cnt("tsubaze") > 0 },
     ryu: { of: "ryu", s: "雷", name: "雷がえし", t: "雷の玉を、4つ打ちかえして勝つ。", ok: (f) => f.cnt("return") > 3 },
     kyubi: { of: "kyubi", s: "火", name: "狐火くらべ", t: "狐火を、5つ打ちかえして勝つ。", ok: (f) => f.cnt("return") > 4 },
     tengu: { of: "tengu", s: "風", name: "神風しのぎ", t: "神風に吸われても、傷を受けずに勝つ。", ok: (f) => f.clean("kamikaze") },

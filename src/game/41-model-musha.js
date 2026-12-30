@@ -1683,6 +1683,10 @@ var MushaModel = class {
             ? (h > 78 && w < 6 ? setPose(o, l2) : sample(o, Vi.hiza, w), (d = clamp(1 - (w - 3) / 11)))
             : sample(o, Vi.arawa, w - 36),
           w > 34 && w < 44 && (d = clamp((w - 34) / 8)));
+      } else if (l === "ikki") {
+        // 納めた刀に手をかけて、にらみ合う。光る直前に、ぐっと沈む
+        c.k >= 0 ? sample(o, Vi.iaiCut, h - c.k) : h < 24 ? sample(o, Vi.iaiUp, h * 1.2) : (sample(o, Vi.iaiUp, 58), (o.by += sin(this.t * 1.7) * 0.012), c.st && ((o.by -= 0.08), (o.chest = [o.chest[0] + 0.1, o.chest[1], o.chest[2]])));
+        p = c.k >= 0 ? 0.75 : 0.3;
       } else if (l === "kamae") c.hit ? sample(o, Vi.kaeshi, h - c.hit) : sample(o, Vi.kamae, h);
       else if (l === "bunshin") {
         let w = c.c[4];
