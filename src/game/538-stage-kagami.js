@@ -1,7 +1,7 @@
 /* 影こよみの舞台「水鏡」: 夜の湖の上。水は平らな鏡で、空も人もさかさまにうつす。
    まわりに六つの銅鏡。これまでの相手のしるしが、影うつしのときに光る。 */
-var KG_SIGN = { ushi: "牛", musha: "朧", ryu: "雷", kyubi: "狐", tengu: "天", gasha: "骸", jorou: "蛛", shuten: "酒", karakuri: "絡", orochi: "蛇" },
-  KG_ANG = { ushi: 0.52, musha: -0.52, ryu: 1.11, kyubi: -1.11, tengu: 1.7, gasha: -1.7, jorou: 2.28, shuten: -2.28, karakuri: 2.86, orochi: -2.86 };
+var KG_SIGN = { ushi: "牛", musha: "朧", ryu: "雷", kyubi: "狐", tengu: "天", gasha: "骸", jorou: "蛛", shuten: "酒", karakuri: "絡", orochi: "蛇", hoo: "鳳" },
+  KG_ANG = { ushi: 0.52, musha: -0.52, ryu: 1.03, kyubi: -1.03, tengu: 1.54, gasha: -1.54, jorou: 2.05, shuten: -2.05, karakuri: 2.56, orochi: -2.56, hoo: 3.1 };
 function kagamiPanorama(root, width, R, fl) {
   panorama(
     root,

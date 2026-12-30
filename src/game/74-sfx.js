@@ -338,6 +338,17 @@ defSounds("fight", {
     }
     return Mt(Vt(o, Ot(We(Ut(X(2.6), 270), 3000, 0.6), 0.3, 2.2, 1.6)), 0.74);
   },
+  // 鳳凰: 鐘のようにすんだ、たかい一声
+  roarH: () => {
+    let c = (l, a, b, g, k) => Ot(ys(Vt(en(l, a, b, g, 7, 6), en(l, a * 2.01, b * 2.02, g * 0.42, 9, 6), en(l, a * 0.5, b * 0.5, g * 0.7, 5, 6)), 23, 0.22), 0.06, l * 0.92, k),
+      o = X(2.8),
+      put = (v, at) => { for (let i = 0, s = Math.floor(at * 44100); i < v.length && s + i < o.length; i++) o[s + i] += v[i]; };
+    put(c(0.5, 620, 1080, 0.8, 1), 0);
+    put(c(2.1, 1240, 700, 1, 1.5), 0.36);
+    return Mt(Vt(o, Ot(We(Ut(X(2.6), 281), 1500, 0.7), 0.25, 2.2, 1.6), Ot(li(Ut(X(2.6), 282), 500), 0.2, 2.2, 1.4)), 0.6);
+  },
+  kii: () => Mt(Vt(Ot(Vt(en(0.8, 880, 1420, 0.8, 6, 6), en(0.8, 1770, 2840, 0.28, 8, 6)), 0.04, 0.7, 1.6), Ot(We(Ut(X(0.8), 283), 2400, 0.8), 0.05, 0.6, 1.6)), 0.36),
+  moeru: () => Mt(Vt(Ot(li(Ut(X(1.8), 284), 700), 0.02, 1.6, 1.5), Ot(ys(We(Ut(X(1.8), 285), 1500, 0.6), 17, 0.5), 0.05, 1.5, 1.6), ci(X(1.8), 48, 1.2, 0, 0.4)), 0.72),
   dig: () => Mt(Vt(Ot(ys(li(Ut(X(1.3), 155), 420), 17, 0.6), 0.15, 1.1, 1.2), Jo(1.2, 14, (i) => ci(X(0.12), 90 + i * 9, 0.5, 0, 0.03), 7)), 0.55),
   roarG: () => {
     let i = ys(Vt(en(2.2, 74, 46, 2.6, 4, 5), en(2.2, 111, 70, 1.5, 6, 8), We(Ut(X(2.2), 156), 340, 1.4)), 19, 0.55),
@@ -429,7 +440,7 @@ function V2() {
   i && (i.state === "suspended" && i.resume(), !N3 && ((N3 = !0), O2(i, Cp(), g3())));
 }
 var sfx = (i, t = 1, e = 1) => E2(i, t, "fight", e);
-var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG", jorou: "roarJ", shuten: "roarS", karakuri: "roarN", orochi: "roarO", kage: "roarU2" },
+var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG", jorou: "roarJ", shuten: "roarS", karakuri: "roarN", orochi: "roarO", hoo: "roarH", kage: "roarU2" },
   EV_SOUND = {
     dodge: () => sfx("dodge", 1),
     swing: (i) => sfx(i.n === "a4" ? "swing3" : "swing", 0.9, { a1: 1, a2: 1.08, a3: 0.94, a4: 0.9 }[i.n]),
@@ -560,6 +571,17 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     rise: () => (sfx("leap", 1), sfx("spinsilk", 0.9, 1.3)),
     drop: () => sfx("string", 0.8, 0.7),
     wheel: (i) => (sfx("string", 1.2, i.rev ? 1.26 : 1), sfx("spinsilk", 0.8)),
+    habataki: (i) => (sfx("flap", 1.2, i.s ? 0.8 : 0.65), sfx("flame", i.s ? 0.8 : 0.5, 0.9)),
+    hikaze: () => (sfx("gust", 1.2, 0.85), sfx("flame", 1.1, 0.65)),
+    tsui: () => (sfx("gabu", 0.7, 1.35 + Math.random() * 0.15), sfx("stones", 0.25)),
+    oba: () => sfx("flame", 0.8, 0.8),
+    kii: () => sfx("kii", 1),
+    hibana: () => sfx("flame", 0.8, 0.7),
+    nichirin: () => (sfx("breath", 1.1, 0.9), sfx("flame", 1, 0.6)),
+    moetsuki: () => (sfx("moeru", 1.2), sfx("foxfire", 0.8, 0.5)),
+    kaeru0: () => sfx("kii", 1.1, 0.8),
+    wareta: () => (sfx("jar", 1.2, 0.6), sfx("stones", 0.8), sfx("crack", 1)),
+    yomi: () => sfx("roarH", 1, 1.12),
     shaa: () => sfx("shaa", 0.8, 0.9 + Math.random() * 0.25),
     kamu: () => (sfx("gabu", 0.9, 0.92 + Math.random() * 0.16), sfx("stones", 0.3)),
     nomu: () => (sfx("jar", 1, 0.8), sfx("bigsplash", 0.6, 1.2), sfx("gulp", 1.2, 0.6), sfx("hic", 1.2, 0.6)),
@@ -595,7 +617,7 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     phase: () => sfx("taiko", 1.1),
     fire0: (i) => {
       let t = i.q.look;
-      t === "moon" ? (sfx("gouka", 1, 0.7), sfx("bigsplash", 0.7)) : t === "fox" ? i.q.quiet || sfx("flare", 0.9, 0.8) : t === "bolt" && i.q.kind !== "ring"
+      t === "hibashira" ? i.q.quiet || sfx("flare", 0.7, 0.75 + Math.random() * 0.15) : t === "hane" ? i.q.quiet || sfx("spear", 0.6, 1.4) : t === "maboroshi" ? (sfx("flap", 0.6, 1.2), sfx("foxfire", 0.6, 0.9)) : t === "gouen" ? (sfx("moeru", 1.3, 0.8), sfx("boom", 1.1, 0.8)) : t === "hoobi" ? Math.random() < 0.4 && sfx("flame", 0.5, 0.9) : t === "moon" ? (sfx("gouka", 1, 0.7), sfx("bigsplash", 0.7)) : t === "fox" ? i.q.quiet || sfx("flare", 0.9, 0.8) : t === "bolt" && i.q.kind !== "ring"
         ? sfx("thunder", 0.8, 0.95 + Math.random() * 0.15)
         : t === "storm"
           ? sfx("thunder", 1.4, 0.8)

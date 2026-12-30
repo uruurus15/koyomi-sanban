@@ -165,7 +165,7 @@ function resize() {
 }
 addEventListener("resize", resize);
 var sets = {},
-  MODELS = { ushi: UshiModel, musha: MushaModel, ryu: RyuModel, kyubi: KyubiModel, tengu: TenguModel, gasha: GashaModel, jorou: JorouModel, shuten: ShutenModel, karakuri: KarakuriModel, orochi: OrochiModel, kage: KageModel },
+  MODELS = { ushi: UshiModel, musha: MushaModel, ryu: RyuModel, kyubi: KyubiModel, tengu: TenguModel, gasha: GashaModel, jorou: JorouModel, shuten: ShutenModel, karakuri: KarakuriModel, orochi: OrochiModel, hoo: HooModel, kage: KageModel },
   cur = null,
   sel = Save.last;
 function warmUp(i) {
@@ -185,11 +185,11 @@ function loadSet(i) {
   return (
     (t.stage.fx = fx),
     (t.b = new MODELS[i](scene)),
-    (t.b.S.uNear.value = t.nr = { ryu: 4.4, ushi: 3.4, kyubi: 3, tengu: 2.6, gasha: 7, jorou: 4, shuten: 3.2, karakuri: 2.8, orochi: 7, kage: 1.4 }[i] || 2.4),
+    (t.b.S.uNear.value = t.nr = { ryu: 4.4, ushi: 3.4, kyubi: 3, tengu: 2.6, gasha: 7, jorou: 4, shuten: 3.2, karakuri: 2.8, orochi: 7, hoo: 4, kage: 1.4 }[i] || 2.4),
     (t.tr =
       i === "musha" || i === "kage"
         ? [new Trail(scene, i === "kage" ? "#9a3cff" : "#4a78ff", "#f0f8ff", i === "kage" ? 20 : 26, 0.15)]
-        : [0, 1].map(() => new Trail(scene, { ryu: "#4ab8ff", kyubi: "#c45cff", tengu: "#7ad8c8", gasha: "#e8dcc0", jorou: "#ff4a6a", shuten: "#ff7a2c", karakuri: "#ff5a7a", orochi: "#5cd0a0" }[i] || "#ff6a3a", "#fff2dc", 16, 0.14, 0.6))),
+        : [0, 1].map(() => new Trail(scene, { ryu: "#4ab8ff", kyubi: "#c45cff", tengu: "#7ad8c8", gasha: "#e8dcc0", jorou: "#ff4a6a", shuten: "#ff7a2c", karakuri: "#ff5a7a", orochi: "#5cd0a0", hoo: "#ff8a2c" }[i] || "#ff6a3a", "#fff2dc", 16, 0.14, 0.6))),
     (t.gh = i === "musha" ? [0, 1, 2].map(() => new MushaModel(scene, !0)) : []),
     (t.ps = [vec(), vec()]),
     t
@@ -247,7 +247,7 @@ function refreshInfo() {
     lk = locked(sel);
   UI.title.classList.toggle("lock", lk);
   UI.title.querySelector("[data-a=tour]").classList.toggle("nb", !Save.day.L[dayKey()] && EVERY.some(beaten));
-  if (lk) UI.info.innerHTML = `<h2><small>${i.title}</small>？？？</h2><p>水鏡に、だれもうつっていない。<br>十体すべてに勝つと、ひらく。</p><div class="rec">のこり ${leftFor()}体</div>`;
+  if (lk) UI.info.innerHTML = `<h2><small>${i.title}</small>？？？</h2><p>水鏡に、だれもうつっていない。<br>十一体すべてに勝つと、ひらく。</p><div class="rec">のこり ${leftFor()}体</div>`;
   else UI.info.innerHTML = `<h2${i.name.length > 5 ? ' class="ln"' : ""}><small>${i.title}</small>${i.name}</h2><div class="lv">手ごわさ ${"◆".repeat(i.level)}<b>${"◆".repeat(8 - i.level)}</b><button data-a="emaki">絵巻</button></div><p>${i.note}</p><div class="rec">${t.n ? `挑んだ回数 ${t.n}　勝った回数 ${t.w}${t.w ? `<br>いちばん早い勝ち ${fmtTime(t.t)}` : ""}` : "まだ戦っていない"}</div><div class="seg"><span>つよさ</span>${EASE.map((e, n) => `<button data-a="ease" data-n="${n}"${n === Save.opt.ease ? ' class="on"' : ""}>${e}</button>`).join("")}</div>`;
   for (let e of UI.cards) {
     let n = record(e.dataset.b);
@@ -812,6 +812,7 @@ function onEvent(i) {
   F3(i, n);
   let r = (o, a = 0) => [e.x + sin(e.dir) * o + cos(e.dir) * a, e.z + cos(e.dir) * o - sin(e.dir) * a];
   n === "orochi" && OR_EV[i.type] && OR_EV[i.type](i, s, cur.b);
+  n === "hoo" && HO_EV[i.type] && HO_EV[i.type](i, s, cur.b);
   switch (i.type) {
     case "hiwa":
       (fx.ring(i.x, i.z, "#8ad0ff", 4.6, 0.4), fx.ring(i.x, i.z, "#3a7cff", 3.4, 0.3), fx.burst(22, { y: 0.5 }, (o, a) => ({ x: i.x + sin(a) * 0.8, z: i.z + cos(a) * 0.8, vx: sin(a) * 9, vy: 1.6 + rnd() * 2, vz: cos(a) * 9, dr: 2.2, r0: 0.6, r1: 0.1, life: 0.5, k: 4, c: STBLUE[floor(rnd() * 3)] })));
@@ -978,7 +979,7 @@ function onEvent(i) {
         [a, u] = r(o);
       (fx.kick(i.big ? 0.6 : 0.42),
         fx.dust(a, u, 20, 1.6, s.dust, 6),
-        fx.chips(a, u, 12, { ryu: "#8f9ac0", musha: "#6c7086", kyubi: "#cfd6f4", tengu: "#9a8c84", gasha: "#7c5c58", jorou: "#7c9460", shuten: "#8c6a78", karakuri: "#c8905c", orochi: "#6c8c8c", kage: "#c8d4f8" }[n] || "#7d6a74", 6),
+        fx.chips(a, u, 12, { ryu: "#8f9ac0", musha: "#6c7086", kyubi: "#cfd6f4", tengu: "#9a8c84", gasha: "#7c5c58", jorou: "#7c9460", shuten: "#8c6a78", karakuri: "#c8905c", orochi: "#6c8c8c", hoo: "#5c3c44", kage: "#c8d4f8" }[n] || "#7d6a74", 6),
         s.kick(0.8, a, u));
       break;
     }
@@ -1395,7 +1396,7 @@ function onEvent(i) {
       let o = cur.b.head3(Je);
       fx.kick(0.4);
       for (let a = 0; a < 3; a++)
-        fx.dot({ x: o.x, y: o.y, z: o.z, r0: 0.6, r1: 7, life: 0.7, wait: a * 0.13, c: { ushi: "#ffb890", kyubi: "#e0a8ff", tengu: "#ffd8a0", gasha: "#a8ffc8", jorou: "#ffb0c0", shuten: "#ffb070", karakuri: "#ffc0c8", orochi: "#c0ffd8", kage: "#d8a8ff" }[n] || "#a8d0ff", k: 2, a: 0.6 });
+        fx.dot({ x: o.x, y: o.y, z: o.z, r0: 0.6, r1: 7, life: 0.7, wait: a * 0.13, c: { ushi: "#ffb890", kyubi: "#e0a8ff", tengu: "#ffd8a0", gasha: "#a8ffc8", jorou: "#ffb0c0", shuten: "#ffb070", karakuri: "#ffc0c8", orochi: "#c0ffd8", hoo: "#ffc87c", kage: "#d8a8ff" }[n] || "#a8d0ff", k: 2, a: 0.6 });
       s.kick(0.8, e.x, e.z);
       break;
     }
@@ -1606,7 +1607,7 @@ function f8(i, t) {
     n = e.geometry.attributes.position;
   return t.fromBufferAttribute(n, floor(rnd() * n.count)).applyMatrix4(e.matrixWorld);
 }
-var PETALS = { ushi: ["#ffb8a8", "#ffd9c0", "#ff9aa8"], musha: ["#ffd6e6", "#f4ecff", "#ffb4cc"], ryu: ["#ffc4d8", "#ffe6ee", "#ff9fc0"], kyubi: ["#ffd0dc", "#fff4f8", "#f7a8c4"], tengu: ["#f2683a", "#ffb04a", "#d83a34"], gasha: ["#e02c40", "#ff7a68", "#c01838"], jorou: ["#b8e070", "#f0f0a0", "#ff6a80"], shuten: ["#ffb8d4", "#ffe4ee", "#ff8ab4"], karakuri: ["#ff5a6c", "#ffd060", "#ffffff"], orochi: ["#ffe8a0", "#a8e0c0", "#ffffff"], kage: ["#d8d0ff", "#ffffff", "#a890f0"] },
+var PETALS = { ushi: ["#ffb8a8", "#ffd9c0", "#ff9aa8"], musha: ["#ffd6e6", "#f4ecff", "#ffb4cc"], ryu: ["#ffc4d8", "#ffe6ee", "#ff9fc0"], kyubi: ["#ffd0dc", "#fff4f8", "#f7a8c4"], tengu: ["#f2683a", "#ffb04a", "#d83a34"], gasha: ["#e02c40", "#ff7a68", "#c01838"], jorou: ["#b8e070", "#f0f0a0", "#ff6a80"], shuten: ["#ffb8d4", "#ffe4ee", "#ff8ab4"], karakuri: ["#ff5a6c", "#ffd060", "#ffffff"], orochi: ["#ffe8a0", "#a8e0c0", "#ffffff"], hoo: ["#ff7a24", "#ffc850", "#ff4a1c"], kage: ["#d8d0ff", "#ffffff", "#a890f0"] },
   X2 = 0,
   Y2 = 0;
 function winFx(i) {
@@ -1807,7 +1808,7 @@ var Ua = { x: 0, y: 0, r: 60, v: vec(), on: !0 },
   v8 = vec(0, -99, 0),
   isTall = () => scrW < scrH * 0.9,
   tb = () => (cur.id === "ryu" ? -13.2 : cur.id === "musha" ? -10.2 : -12),
-  TITLE_POSE = { ushi: "AB", musha: "BA", ryu: "CA", kyubi: "BC", tengu: "AC", gasha: "CB", jorou: "AB", shuten: "BA", karakuri: "AC", orochi: "CB", kage: "BA" },
+  TITLE_POSE = { ushi: "AB", musha: "BA", ryu: "CA", kyubi: "BC", tengu: "AC", gasha: "CB", jorou: "AB", shuten: "BA", karakuri: "AC", orochi: "CB", hoo: "AC", kage: "BA" },
   titleMood = (i, t) =>
     i > 2.2 && i < 3.9
       ? { eye: [1, 0.15], look: [-0.03, 0.2] }
@@ -1983,8 +1984,8 @@ function updateActors(i, t) {
     (m.dir = prev.bd + wrapAng(n.dir - prev.bd) * t),
     hypot(n.x - prev.bx, n.z - prev.bz) > 3 && ((m.x = n.x), (m.z = n.z)),
     a &&
-      ((m.x = isTall() ? (s.id === "musha" ? -1.1 : s.id === "gasha" ? -0.6 : s.id === "orochi" ? 0 : s.id === "jorou" ? -0.7 : s.id === "shuten" ? -0.9 : s.id === "kage" ? -0.95 : -1.3) : s.id === "ryu" ? -3.5 : s.id === "gasha" ? -3.6 : s.id === "orochi" ? -4.6 : s.id === "jorou" ? -3.4 : s.id === "shuten" ? -2.9 : s.id === "kage" ? -1.35 : -2.5),
-      (m.z = s.id === "musha" ? (isTall() ? 0.4 : 1.5) : s.id === "ryu" ? 6.2 : s.id === "gasha" ? (isTall() ? 9 : 10.5) : s.id === "orochi" ? (isTall() ? 27 : 16) : s.id === "jorou" ? (isTall() ? 7 : 6) : s.id === "shuten" ? (isTall() ? 5 : 4) : s.id === "kage" ? (isTall() ? tb() + 6.6 : -3.2) : 3),
+      ((m.x = isTall() ? (s.id === "musha" ? -1.1 : s.id === "gasha" ? -0.6 : s.id === "orochi" ? 0 : s.id === "hoo" ? -1.7 : s.id === "jorou" ? -0.7 : s.id === "shuten" ? -0.9 : s.id === "kage" ? -0.95 : -1.3) : s.id === "ryu" ? -3.5 : s.id === "gasha" ? -3.6 : s.id === "orochi" ? -4.6 : s.id === "hoo" ? -3.9 : s.id === "jorou" ? -3.4 : s.id === "shuten" ? -2.9 : s.id === "kage" ? -1.35 : -2.5),
+      (m.z = s.id === "musha" ? (isTall() ? 0.4 : 1.5) : s.id === "ryu" ? 6.2 : s.id === "gasha" ? (isTall() ? 9 : 10.5) : s.id === "orochi" ? (isTall() ? 27 : 16) : s.id === "hoo" ? (isTall() ? 12 : 9) : s.id === "jorou" ? (isTall() ? 7 : 6) : s.id === "shuten" ? (isTall() ? 5 : 4) : s.id === "kage" ? (isTall() ? tb() + 6.6 : -3.2) : 3),
       (m.dir = PI + 0.1)),
     n.st === "dead" && fight.over === "win")
   ) {
@@ -1992,7 +1993,7 @@ function updateActors(i, t) {
       let b = n.x - e.x,
         S = n.z - e.z,
         M = hypot(b, S) || 1,
-        y = max(0, { ushi: 5.4, musha: 3.7, ryu: 7.4, kyubi: 4.8, tengu: 4.2, gasha: 5, jorou: 6.4, shuten: 5.0, karakuri: 4.7, orochi: 8, kage: 2.6 }[s.id] - M),
+        y = max(0, { ushi: 5.4, musha: 3.7, ryu: 7.4, kyubi: 4.8, tengu: 4.2, gasha: 5, jorou: 6.4, shuten: 5.0, karakuri: 4.7, orochi: 8, hoo: 7, kage: 2.6 }[s.id] - M),
         x = n.x + (b / M) * y,
         A = n.z + (S / M) * y,
         E = max(1, hypot(x, A) / 10.5);
@@ -2025,7 +2026,7 @@ function updateActors(i, t) {
       r1: 0.2,
       life: 0.7,
       k: 4,
-      c: { ushi: "#ff4a2a", musha: "#4a78ff", kyubi: "#c050ff", tengu: "#ff8a3a", gasha: "#4cf0a0", jorou: "#ff4a78", shuten: "#ff6a3a", karakuri: "#ff6a7a", orochi: "#ff8a3a", kage: "#a860ff" }[s.id] || "#4ab0ff",
+      c: { ushi: "#ff4a2a", musha: "#4a78ff", kyubi: "#c050ff", tengu: "#ff8a3a", gasha: "#4cf0a0", jorou: "#ff4a78", shuten: "#ff6a3a", karakuri: "#ff6a7a", orochi: "#ff8a3a", hoo: "#4ae0d0", kage: "#a860ff" }[s.id] || "#4ab0ff",
     });
   }
   s.b.tails && !paused && !fight.over && tailFire(s.b, n);
@@ -2112,7 +2113,7 @@ function updateCamera(i, t) {
       h = smooth(introT / 1.5),
       f = Cam.ih;
     (cur.b.head3(Je), cur.id === "gasha" ? (Je.y = max(Je.y, 3.6)) : cur.id === "orochi" && ((Je.x *= 0.3), (Je.y = max(Je.y, 4.4))), introT < 0.06 ? f.copy(Je) : f.lerp(Je, 1 - Math.exp(-5.5 * i)));
-    let p = lerp({ ushi: 5.2, musha: 3.6, ryu: 6.4, kyubi: 4.4, tengu: 4.2, gasha: 6.5, jorou: 5.6, shuten: 5, karakuri: 4.2, orochi: 9, kage: 2.6 }[cur.id], { ushi: 9.4, musha: 7.4, ryu: 10.8, kyubi: 8.8, tengu: 8.6, gasha: 13, jorou: 11.4, shuten: 9.4, karakuri: 8.4, orochi: 17, kage: 5.4 }[cur.id], h) * (r ? 1.45 : 1),
+    let p = lerp({ ushi: 5.2, musha: 3.6, ryu: 6.4, kyubi: 4.4, tengu: 4.2, gasha: 6.5, jorou: 5.6, shuten: 5, karakuri: 4.2, orochi: 9, hoo: 6.4, kage: 2.6 }[cur.id], { ushi: 9.4, musha: 7.4, ryu: 10.8, kyubi: 8.8, tengu: 8.6, gasha: 13, jorou: 11.4, shuten: 9.4, karakuri: 8.4, orochi: 17, hoo: 13, kage: 5.4 }[cur.id], h) * (r ? 1.45 : 1),
       d = r ? 0 : p * 0.13;
     (Je.set(f.x + p * lerp(0.56, 0.34, h), max(0.75, lerp(f.y - 0.5, 1.5, h)), f.z - p * 0.84),
       ln.set(f.x + d, lerp(f.y, f.y * 0.56, h) - (r ? p * 0.1 : 0), f.z),
@@ -2128,8 +2129,8 @@ function updateCamera(i, t) {
       f = sin(h),
       p = cos(h),
       d = r ? 0 : c ? 1.05 : 1.15,
-      v = c ? 4.3 : { ushi: 4.3, musha: 5, ryu: 5.6, kyubi: 5, tengu: 5, gasha: 5.6, jorou: 5.6, shuten: 5.4, karakuri: 5, orochi: 6.2, kage: 4.3 }[cur.id] + (r ? 0.5 : 0),
-      m = { ushi: 0.92, musha: 1.18, ryu: 1.5, kyubi: 1.2, tengu: 1.2, gasha: 1.7, jorou: 1.3, shuten: 1.3, karakuri: 1.25, orochi: 1.9, kage: 0.92 }[cur.id];
+      v = c ? 4.3 : { ushi: 4.3, musha: 5, ryu: 5.6, kyubi: 5, tengu: 5, gasha: 5.6, jorou: 5.6, shuten: 5.4, karakuri: 5, orochi: 6.2, hoo: 5.6, kage: 4.3 }[cur.id] + (r ? 0.5 : 0),
+      m = { ushi: 0.92, musha: 1.18, ryu: 1.5, kyubi: 1.2, tengu: 1.2, gasha: 1.7, jorou: 1.3, shuten: 1.3, karakuri: 1.25, orochi: 1.9, hoo: 1.55, kage: 0.92 }[cur.id];
     (!c || overT > 1.3
       ? (Je.set(o - f * v, c ? 1.35 : 1.25, a - p * v), ln.set(o - p * d, r ? (c ? 0.1 : m - 0.7) : c ? 0.95 : m, a + f * d))
       : (Je.copy(Cam.p), ln.set(n.x, 1.8, n.z)),

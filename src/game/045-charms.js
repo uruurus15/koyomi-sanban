@@ -11,5 +11,6 @@ var CHARMS = {
   yoi: { name: "酔いどれ", of: "shuten", ico: "酔", t: "傷を受けるほど、与える傷がふえる。そのかわり、おにぎりの治りが半分。", drunk: 0.9, cure: 0.5 },
   neji: { name: "ねじ巻き", of: "karakuri", ico: "巻", t: "突きの待つ間が、半分になる。そのかわり、おにぎりの治りがへる。", cd: 0.5, thrust: 1.2, cure: 0.65 },
   kusanagi: { name: "草薙", of: "orochi", ico: "薙", t: "四つ目の大ぶりから、剣の火がふたつ飛ぶ。そのかわり、突きの待つ間がのびる。", oibi: 2, cd: 1.5 },
+  hinowa: { name: "鳳の羽", of: "hoo", ico: "鳳", t: "直前でよけると、火の輪がひろがり、相手を焼く。そのかわり、杖の力がすこし落ちる。", hiwa: 1.4, staff: 0.92 },
   kage: { name: "影", of: "kage", ico: "影", t: "与える傷も、受ける傷も、大きくふえる。", dmg: 1.5, hurt: 1.5 },
 };

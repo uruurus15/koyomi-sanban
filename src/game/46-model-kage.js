@@ -1,6 +1,6 @@
 /* 影こよみのかたち: こよみの模型をもう一つつくり、色をすべて夜の側へうつす。
    橙の毛は月の銀、白い衣は墨、赤い袴は藍の夜、琥珀の目は紅。 */
-var KG_COL = { ushi: "#ff7a48", musha: "#7aa4ff", ryu: "#6ae0ff", kyubi: "#d47aff", tengu: "#7affc0", gasha: "#a8ff8a", jorou: "#ff7a9c", shuten: "#ffa050", karakuri: "#ff8a9c", orochi: "#7affa8" },
+var KG_COL = { ushi: "#ff7a48", musha: "#7aa4ff", ryu: "#6ae0ff", kyubi: "#d47aff", tengu: "#7affc0", gasha: "#a8ff8a", jorou: "#ff7a9c", shuten: "#ffa050", karakuri: "#ff8a9c", orochi: "#7affa8", hoo: "#ffb04a" },
   kgHue = (r, g, b) => {
     let M = max(r, g, b),
       m = min(r, g, b),
@@ -61,6 +61,7 @@ var KG_COL = { ushi: "#ff7a48", musha: "#7aa4ff", ryu: "#6ae0ff", kyubi: "#d47af
       this.S = H.S;
       this.root = H.root;
       this.hebi = new KageHebi(scene);
+      this.tori = new HooFx(scene, null, 1);
       this.root.scale.setScalar(1.12);
       H.S.uRim.value.set("#a08cff");
       H.S.uRimK.value = 0.95;
@@ -153,6 +154,7 @@ var KG_COL = { ushi: "#ff7a48", musha: "#7aa4ff", ryu: "#6ae0ff", kyubi: "#d47af
         S = this.S;
       this.t += dt;
       this.hebi.update(f, dt);
+      this.tori.update(f, f.b, dt, this);
       let v = hypot(b.x - this.px, b.z - this.pz) / max(dt, 0.004);
       this.px = b.x;
       this.pz = b.z;

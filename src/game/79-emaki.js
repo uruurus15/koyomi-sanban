@@ -10,13 +10,14 @@ var LORE = {
   shuten: "桜の下で、三百年つづく宴の主。つぶれた者には羽織をかけてやるが、朝になると、だれに貸したかを忘れている。",
   karakuri: "客のいなくなった芝居小屋で、毎晩ひとり、幕をあけている。ねじを巻く人をさがしているのだと、鼠たちは言う。",
   orochi: "八つの谷にまたがって、うたた寝をしている。首どうしはよくけんかをするが、酒の樽がとどくと、だまって順番を待つ。",
+  hoo: "百年に一度、灰の中から生まれなおす。前の世のことは忘れているが、いちど聞いた歌だけは、なぜか覚えているという。",
   kage: "水鏡の中の、もう一人のこよみ。同じ日に生まれ、同じだけ背がのびた。おにぎりの具だけは、こちらと好みがちがうらしい。",
 };
 var view = null,
   Orb = { yaw: 0, pit: 0, d: 1, x: 0, y: 1, z: 0, idle: 0 },
   /** 相手ごとの、ちょうどよい引きぐあいと、見る高さ */
-  ORB_D = { ushi: 8.6, musha: 6.6, ryu: 10.5, kyubi: 7.4, tengu: 7, gasha: 12, jorou: 9.6, shuten: 8, karakuri: 7.2, orochi: 24, kage: 4 },
-  ORB_Y = { ushi: 1.5, musha: 1.6, ryu: 2.2, kyubi: 1.6, tengu: 1.6, gasha: 3.1, jorou: 1.9, shuten: 1.7, karakuri: 1.8, orochi: 3.6, kage: 0.85 };
+  ORB_D = { ushi: 8.6, musha: 6.6, ryu: 10.5, kyubi: 7.4, tengu: 7, gasha: 12, jorou: 9.6, shuten: 8, karakuri: 7.2, orochi: 24, hoo: 13, kage: 4 },
+  ORB_Y = { ushi: 1.5, musha: 1.6, ryu: 2.2, kyubi: 1.6, tengu: 1.6, gasha: 3.1, jorou: 1.9, shuten: 1.7, karakuri: 1.8, orochi: 3.6, hoo: 2.9, kage: 0.85 };
 /** 左右に回れる幅(ないものは、ぐるりと回れる) */
 var ORB_LIM = { orochi: 0.55 };
 /** id の絵巻をひらく。mv: 見る技("" なら立ち姿) / ph: 段 */

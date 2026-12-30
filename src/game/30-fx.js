@@ -68,7 +68,7 @@ gl_FragColor.rgb *= kM; } }`,
       this.pool = [];
       let e = new tr(2, 2);
       e.rotateX(-PI / 2);
-      for (let n = 0; n < 26; n++) {
+      for (let n = 0; n < 34; n++) {
         let s = {
             uK: Ve(0),
             uP: Ve(0),
@@ -106,7 +106,7 @@ gl_FragColor.rgb *= kM; } }`,
     update(t, e) {
       let n = 0;
       for (let s of t.haz) {
-        if (t.over || s.look === "none" || s.look === "numa" || n >= this.pool.length || (s.kind === "ring" && s.t >= 0)) continue;
+        if (t.over || s.hide || s.look === "none" || s.look === "numa" || n >= this.pool.length || (s.kind === "ring" && s.t >= 0)) continue;
         let r = s.t >= 0,
           o = r && (s.sweep || s.vz || s.look === "pillar");
         if (r && !o && s.t > s.act) continue;
