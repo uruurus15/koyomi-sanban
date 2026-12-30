@@ -169,7 +169,7 @@ var COMBO = {
             this.boss(0.5));
           let s = hypot(n.x, n.z),
             r = 13.5 - this.def.rad;
-          s > r && !n.free && ((n.x *= r / s), (n.z *= r / s));
+          s > r && !n.free && !this.def.anchor && ((n.x *= r / s), (n.z *= r / s));
         } else (this.p.t++, this.b.t++);
         return;
       }
@@ -557,7 +557,7 @@ var COMBO = {
       s > r && ((t.x *= r / s), (t.z *= r / s));
       let o = hypot(e.x, e.z),
         a = 13.5 - n.rad;
-      o > a && !e.free && ((e.x *= a / o), (e.z *= a / o));
+      o > a && !e.free && !n.anchor && ((e.x *= a / o), (e.z *= a / o));
     }
     boss(t) {
       let e = this.b,

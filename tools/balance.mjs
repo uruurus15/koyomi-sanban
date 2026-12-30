@@ -39,13 +39,13 @@ function bot(sk, r) {
       const live = h.sweep && h.t >= 0;
       const at = live ? { ...h, a: h.a + (h.sweep / 60) * 10, w: h.w + 0.8 } : !h.dmg ? { ...h, w: h.w + 0.8 } : h;
       if (!inHazard(at, p.x, p.z) && !(live && inHazard(h, p.x, p.z))) continue;
-      if (T > 70) continue;
+      if (T > 70 && h.look !== "breath") continue;
       const eta = Math.max(0, live ? 6 : T);
       // いちばん近い逃げ道を 16 方向からさがす
       let best = null, bd = 9;
       for (let i = 0; i < 16; i++) {
         const a = (i / 16) * Math.PI * 2;
-        for (let d = 0.5; d < 8; d += 0.5) {
+        for (let d = 0.5; d < (h.look === "breath" ? 26 : 8); d += 0.5) {
           const x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d;
           if (Math.hypot(x, z) > 13) break;
           if (!f.haz.some((g) => g.kind !== "ring" && g.dmg && -g.t < T + 14 && g.t <= g.act && inHazard(g, x, z))) { if (d < bd) (bd = d), (best = a); break; }

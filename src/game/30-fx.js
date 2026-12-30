@@ -152,7 +152,7 @@ gl_FragColor.rgb *= kM; } }`,
     [0.2, 0.13],
     [0.44, 0],
   ],
-  y5 = { bolt: ["#2f6cf0", "#a8dcff"], ghost: ["#2f62ff", "#b8f0ff"], wave: ["#2c78c4", "#fff6ec"], foxring: ["#8a34f0", "#ffd0ff"], gale: ["#2f9c8c", "#f4ffe8"], "": ["#ff7a4a", "#ffe9cf"] },
+  y5 = { bolt: ["#2f6cf0", "#a8dcff"], ghost: ["#2f62ff", "#b8f0ff"], wave: ["#2c78c4", "#fff6ec"], foxring: ["#8a34f0", "#ffd0ff"], oni: ["#12a070", "#e0ffc8"], gale: ["#2f9c8c", "#f4ffe8"], "": ["#ff7a4a", "#ffe9cf"] },
   RingFx = class {
     constructor(t) {
       let n = b5.length,
@@ -899,7 +899,7 @@ var Hm = class {
             });
         } else if (u.kind === "fox" && !u.own) {
           this.foxfire(u, s, e);
-        } else if ((u.kind === "plume" || u.kind === "whirl") && !u.own) {
+        } else if (((u.kind === "plume" || u.kind === "whirl") && !u.own) || u.kind === "oni") {
           // 大天狗の羽根とたつまきは TenguFx がえがく
         } else if (u.kind === "wave" && o < 14) {
           let c = this.wave[o++];
@@ -1085,6 +1085,7 @@ var Hm = class {
         (this.sl = new Wm(n)),
         (this.gr = new qm(n)),
         (this.wind = new TenguFx(n)),
+        (this.oni = new GashaFx(n)),
         (this.num = new Xm(e)),
         (this.t = 0),
         (this.shake = 0),
@@ -1264,7 +1265,8 @@ var Hm = class {
         this.wav.update(t, l, e, this.dots),
         this.str.update(t, l, e, s, this.dots),
         this.fly.update(t, l, e, this.dots, this.bolts),
-        this.wind.update(t, l, this)),
+        this.wind.update(t, l, this),
+        this.oni.update(t, l, this)),
         this.dots.update(e, l),
         this.bolts.update(e, n),
         this.sl.update(e),

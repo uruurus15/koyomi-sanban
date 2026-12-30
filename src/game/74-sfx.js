@@ -309,6 +309,17 @@ defSounds("fight", {
     }
     return Mt(o, 0.7);
   },
+  // がしゃどくろ: 骨がカタカタ鳴り、地の底から低くうなる
+  rattle: () => Mt(Jo(0.9, 15, (i) => Vt(It(X(0.09), 520 + ((i * 137) % 420), Sn, 1, 0, 0.022), It(X(0.09), 1180 + ((i * 211) % 500), Sn, 0.5, 0.002, 0.014)), 6), 0.36),
+  creak: () => Mt(Ot(ys(Vt(en(0.9, 92, 148, 2.2, 5, 4), We(Ut(X(0.9), 151), 520, 3)), 37, 0.75), 0.2, 0.72, 1.1), 0.36),
+  chomp: () => Mt(Vt(It(X(0.7), 196, Sn, 1, 0, 0.06), It(X(0.7), 330, Sn, 0.8, 0.006, 0.05), It(X(0.7), 610, Sn, 0.5, 0.012, 0.03), ci(X(0.7), 58, 1.1, 0, 0.14), Ot(li(Ut(X(0.6), 152), 900), 0.002, 0.4, 1.5)), 0.7),
+  clap: () => Mt(Vt(Ot(ks(Ut(X(0.12), 153), 900), 0.001, 0.09), It(X(0.8), 240, Sn, 0.8, 0, 0.06), ci(X(0.9), 52, 1.1, 0, 0.18), Ot(li(Ut(X(0.9), 154), 700), 0.004, 0.7, 1.6)), 0.68),
+  dig: () => Mt(Vt(Ot(ys(li(Ut(X(1.3), 155), 420), 17, 0.6), 0.15, 1.1, 1.2), Jo(1.2, 14, (i) => ci(X(0.12), 90 + i * 9, 0.5, 0, 0.03), 7)), 0.55),
+  roarG: () => {
+    let i = ys(Vt(en(2.2, 74, 46, 2.6, 4, 5), en(2.2, 111, 70, 1.5, 6, 8), We(Ut(X(2.2), 156), 340, 1.4)), 19, 0.55),
+      j = Jo(2.2, 26, (k) => It(X(0.08), 460 + ((k * 173) % 520), Sn, 0.9, 0, 0.02), 8);
+    return Mt(Vt(Ot(li(i, 1250), 0.12, 2, 1.1), j), 0.72);
+  },
   gust: () => Mt(Vt(Ot(We(Ut(X(1.1), 141), 620, 0.6), 0.03, 1, 1.4), Ot(We(Ut(X(0.9), 142), 1700, 0.9), 0.06, 0.6, 1.6), ci(X(0.6), 62, 0.7, 0, 0.12)), 0.62),
   flap: () => Mt(Vt(Ot(li(Ut(X(0.32), 143), 900), 0.02, 0.26, 1.4), ci(X(0.3), 74, 0.7, 0, 0.07)), 0.5),
   jingle: () => Mt(Vt(It(X(1.3), 2093, Se, 0.5, 0, 0.35), It(X(1.3), 2349, Se, 0.45, 0.05, 0.3), It(X(1.3), 2794, Se, 0.35, 0.1, 0.4), It(X(1.3), 2093, Se, 0.4, 0.2, 0.4)), 0.34),
@@ -329,7 +340,7 @@ function V2() {
   i && (i.state === "suspended" && i.resume(), !N3 && ((N3 = !0), O2(i, Cp(), g3())));
 }
 var sfx = (i, t = 1, e = 1) => E2(i, t, "fight", e);
-var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT" },
+var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG" },
   EV_SOUND = {
     dodge: () => sfx("dodge", 1),
     swing: (i) => sfx(i.n === "a4" ? "swing3" : "swing", 0.9, { a1: 1, a2: 1.08, a3: 0.94, a4: 0.9 }[i.n]),
@@ -364,7 +375,7 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     foxcall: (i) => sfx("foxcall", i.big ? 1 : 0.85),
     foxshot: () => sfx("foxfire", 0.75, 0.85 + Math.random() * 0.2),
     spear: () => (sfx("spear", 1.1), sfx("stones", 0.4)),
-    gouka: (i) => (i.wind ? (sfx("gust", 1.4, 0.7), sfx("boom", 0.8)) : (sfx("gouka", 1.15), sfx("boom", 0.6))),
+    gouka: (i) => (i.wind ? (sfx("gust", 1.4, 0.7), sfx("boom", 0.8)) : i.oni ? (sfx("gouka", 1.2, 0.7), sfx("storm", 0.8)) : (sfx("gouka", 1.15), sfx("boom", 0.6))),
     swipe: (i) => sfx("bigblade", i.big ? 1.1 : 0.9, 0.78),
     slam: () => {
       (sfx("slam", 1.1), sfx("stones", 0.4));
@@ -391,8 +402,15 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     },
     hiss: () => sfx("hiss", 1),
     bite: () => sfx("bite", 1.1),
-    inhale: (i) => (i.wind ? sfx("gust", 0.35, 1.5) : sfx("inhale", 1.1)),
+    inhale: (i) => (i.wind ? sfx("gust", 0.35, 1.5) : i.oni ? sfx("inhale", 1.2, 0.6) : sfx("inhale", 1.1)),
     gust: () => sfx("gust", 1.15),
+    rattle: () => sfx("rattle", 1),
+    creak: () => sfx("creak", 1),
+    chomp: () => sfx("chomp", 1.15),
+    clap: () => sfx("clap", 1.1),
+    dig: (i) => sfx("dig", 1, i.up ? 1.15 : 0.9),
+    spit: (i) => i.quiet || sfx("foxfire", 0.8, 0.62),
+    palm: (i) => (i.soft ? sfx("slam", 0.22, 1.5) : (sfx("slam", i.big ? 1.1 : 0.6, i.big ? 0.85 : 1.1), i.big && sfx("stones", 0.4))),
     flap: (i) => sfx("flap", i.big ? 1.2 : 0.9, i.big ? 0.8 : 1),
     jingle: (i) => sfx("jingle", i.big ? 1 : 0.7),
     plume: () => sfx("plume", 0.9, 0.95 + Math.random() * 0.12),
@@ -419,7 +437,7 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
           ? sfx("thunder", 1.4, 0.8)
           : t === "pillar"
             ? sfx("bigsplash", 0.7)
-            : t === "crack" ? sfx("crack", 0.8) : t === "stone" && sfx("crack", i.q.quiet ? 0.35 : 0.6, 0.8);
+            : t === "crack" ? sfx("crack", 0.8) : t === "bone" ? i.q.quiet || (sfx("spear", 0.9, 0.85), sfx("stones", 0.4)) : t === "grab" ? sfx("rattle", 0.5, 1.2) : t === "stone" && sfx("crack", i.q.quiet ? 0.35 : 0.6, 0.8);
     },
   },
   F3 = (i, t) => {
