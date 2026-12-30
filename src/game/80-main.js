@@ -242,7 +242,7 @@ function refreshInfo() {
     lk = locked(sel);
   UI.title.classList.toggle("lock", lk);
   if (lk) UI.info.innerHTML = `<h2><small>${i.title}</small>？？？</h2><p>水鏡に、だれもうつっていない。<br>八体すべてに勝つと、ひらく。</p><div class="rec">のこり ${leftFor()}体</div>`;
-  else UI.info.innerHTML = `<h2${i.name.length > 5 ? ' class="ln"' : ""}><small>${i.title}</small>${i.name}</h2><div class="lv">手ごわさ ${"◆".repeat(i.level)}<b>${"◆".repeat(8 - i.level)}</b></div><p>${i.note}</p><div class="rec">${t.n ? `挑んだ回数 ${t.n}　勝った回数 ${t.w}${t.w ? `<br>いちばん早い勝ち ${fmtTime(t.t)}` : ""}` : "まだ戦っていない"}</div><div class="seg"><span>つよさ</span>${EASE.map((e, n) => `<button data-a="ease" data-n="${n}"${n === Save.opt.ease ? ' class="on"' : ""}>${e}</button>`).join("")}</div>`;
+  else UI.info.innerHTML = `<h2${i.name.length > 5 ? ' class="ln"' : ""}><small>${i.title}</small>${i.name}</h2><div class="lv">手ごわさ ${"◆".repeat(i.level)}<b>${"◆".repeat(8 - i.level)}</b><button data-a="emaki">絵巻</button></div><p>${i.note}</p><div class="rec">${t.n ? `挑んだ回数 ${t.n}　勝った回数 ${t.w}${t.w ? `<br>いちばん早い勝ち ${fmtTime(t.t)}` : ""}` : "まだ戦っていない"}</div><div class="seg"><span>つよさ</span>${EASE.map((e, n) => `<button data-a="ease" data-n="${n}"${n === Save.opt.ease ? ' class="on"' : ""}>${e}</button>`).join("")}</div>`;
   for (let e of UI.cards) {
     let n = record(e.dataset.b);
     let q = locked(e.dataset.b);
@@ -388,7 +388,7 @@ function beginFight() {
       tell(
         Input.mode === "touch"
           ? "地面が赤くなったら、そこから離れるか、当たる直前によける"
-          : "地面が赤くなったら、そこから離れるか、当たる直前に " + (Input.mode === "pad" ? "A" : "Q") + " でよける",
+          : "地面が赤くなったら、そこから離れるか、当たる直前に " + ACTIONS[4][Input.mode === "pad" ? 3 : 2] + " でよける",
         6,
       )));
 }
@@ -399,6 +399,7 @@ function drillInfo() {
   UI.dr.innerHTML = `<b>${MOVES[fight.def.id][d.id]}</b>${n ? `かわした <em>${d.ok}</em>／${n}${d.run > 1 ? `　つづけて <em>${d.run}</em>` : ""}` : DRILL_POS[fight.def.id] === d.id ? (fight.def.id === "gasha" ? "ふところに立つと来る" : "うしろへまわると来る") : "くり返し練習"}`;
 }
 function tell(i, t) {
+  if (view) return;
   ((UI.tell.textContent = i), UI.tell.classList.add("on"), clearTimeout(O3), (O3 = setTimeout(() => UI.tell.classList.remove("on"), t * 1e3)));
 }
 function setPaused(i) {
@@ -549,8 +550,31 @@ var COMMANDS = {
       focusOn(UI.how.querySelector(".main")),
       (UI.how.querySelector(".pan").scrollTop = 0));
   },
+  keys: () => {
+    ((panel = "keys"), grabEnd(), show(...(paused ? ["hud"] : ["title"]), "keys"), focusOn(UI.keys.querySelector(".main")));
+  },
+  grab: (i) => grabStart(i.dataset.n, +i.dataset.p),
+  keys0: () => {
+    (delete Save.opt.keys, delete Save.opt.pads, store(), applyKeys(), grabEnd("はじめのわりあてに戻した。"));
+  },
+  btn: () => {
+    ((Save.opt.btn = ((Save.opt.btn ?? 1) + 1) % 3), store(), applyTouch(), refreshOpts());
+  },
+  lefty: () => {
+    ((Save.opt.lefty = Save.opt.lefty ? 0 : 1), store(), applyTouch(), refreshOpts());
+  },
   opt: () => {
     ((panel = "opt"), refreshOpts(), show(...(paused ? ["hud"] : ["title"]), "opt"), focusOn(UI.opt.querySelector(".main")));
+  },
+  emaki: () => openView(sel),
+  vgo: (i) => {
+    let L = locked(HIDDEN) ? EVERY : [...EVERY, HIDDEN];
+    openView(L[(L.indexOf(view.id) + +i.dataset.n + L.length) % L.length]);
+  },
+  vmv: (i) => openView(view.id, i.dataset.n, i.dataset.n ? 1 : view.ph),
+  vph: (i) => openView(view.id, view.mv, +i.dataset.n),
+  vslow: () => {
+    (slowly(!tempo), refreshView());
   },
   prac: () => {
     ((panel = "prac"), refreshPrac(), show("title", "prac"), focusOn(UI.prac.querySelector(".main")));
@@ -566,7 +590,8 @@ var COMMANDS = {
     ((Save.opt.vib = VIB.on = VIB.on ? 0 : 1), store(), refreshOpts(), rumble(120, 0.6));
   },
   close: () => {
-    ((panel = ""),
+    if (view) return closeView();
+    ((Input.grab = null), (panel = ""),
       paused ? (show("hud", "pause"), focusOn(UI.pause.querySelector(".main"))) : (show("title"), focusOn(UI.title.querySelector(".go"))));
   },
   resume: () => setPaused(!1),
@@ -629,6 +654,8 @@ function refreshOpts() {
   ((UI.opt.querySelector("[data-a=q]").textContent = s8[quality()]),
     (UI.opt.querySelector("[data-a=inv]").textContent = Save.opt.inv ? "逆にする" : "ふつう"),
     (UI.opt.querySelector("[data-a=mouse]").textContent = Save.opt.mouse ? "左で打つ・右でよける" : "見まわす"),
+    (UI.opt.querySelector("[data-a=btn]").textContent = BTNSIZE[Save.opt.btn ?? 1]),
+    (UI.opt.querySelector("[data-a=lefty]").textContent = Save.opt.lefty ? "左がわ" : "右がわ"),
     (UI.opt.querySelector("[data-a=vib]").textContent = Save.opt.vib ? "あり" : "なし"));
 }
 UI.opt.addEventListener("input", (i) => {
@@ -700,7 +727,8 @@ Input.on = {
 bindCanvas($3, UI.base, UI.nub);
 for (let i in UI.act) bindButton(UI.act[i], i);
 new MutationObserver(() => labelKeys(Input.mode)).observe(document.body, { attributes: !0, attributeFilter: ["data-mode"] });
-labelKeys(Input.mode);
+applyKeys();
+applyTouch();
 document.addEventListener("visibilitychange", () => {
   document.hidden && mode === "fight" && !paused && setPaused(!0);
 });
@@ -727,6 +755,7 @@ function onEvent(i) {
       tell("お守りが、身代わりに割れた", 3);
       break;
     case "drill":
+      if (view) break;
       drillInfo();
       UI.dr.classList.remove("ok", "ng");
       UI.dr.offsetWidth;
@@ -1898,9 +1927,11 @@ function updateActors(i, t) {
   }
   n.gone ? (s.b.root.visible = s.id === "ryu" || !n.gone) : s.id !== "musha" && (s.b.root.visible = s.b.S.uDis.value < 1);
   a && locked(s.id) && (s.b.root.visible = !1);
+  Hero.root.visible = !view;
+  view && (heroGhost.visible = !1);
 }
 function updateCamera(i, t) {
-  ((cur.b.S.uNear.value = mode === "fight" ? cur.nr : 0.01),
+  ((cur.b.S.uNear.value = mode === "fight" && !view ? cur.nr : 0.01),
     (cur.stage.S.uNear.value = (mode === "intro" && introT < 0) || inCutin() ? 0.5 : fight.over && overT > 1 && mode === "fight" ? 4.6 : 9),
     (U3 ??= Hero.S.uNear.value),
     (Hero.S.uNear.value = inCutin() ? 0.01 : U3));
@@ -1912,7 +1943,8 @@ function updateCamera(i, t) {
   let o = lerp(prev.px, e.x, t),
     a = lerp(prev.pz, e.z, t),
     u = 8;
-  if (mode === "title") {
+  if (view) viewCam(i);
+  else if (mode === "title") {
     let c = sin(clock * 0.13) * (r ? 0.05 : 0.09),
       h = 3.8;
     if (r) {
@@ -2077,12 +2109,12 @@ function frame(i) {
       let l = fight.over === "win" ? 3.4 : 1.7;
       overT > l && overT - e <= l && showResult(fight.over === "win");
     }
-    tempo && practice && (e *= 0.65);
+    tempo && (practice || view) && (e *= 0.65);
     Uc += e * 60 * Z2;
     let u = 0;
     for (; Uc >= 1 && u < 7;) {
       (Uc--, u++);
-      let l = window.__bot ? window.__bot(fight, readInput()) : readInput();
+      let l = view ? viewStep() : window.__bot ? window.__bot(fight, readInput()) : readInput();
       (ng(), fight.step(l));
       for (let c of fight.ev.slice()) onEvent(c);
     }
@@ -2104,7 +2136,7 @@ function frame(i) {
     : updateCamera(i, n),
     (Yp = max(0, Yp - e)),
     (Oc = max(0, Oc - e)),
-    mode === "fight" && updateHud(fight, e, Yp > 0, Oc > 0),
+    mode === "fight" && !view && updateHud(fight, e, Yp > 0, Oc > 0),
     (whiteOut *= Math.exp(-i * 7)));
   if (cur.stage.mirror) {
     cur.stage.foot(0, Hero.root.position, Hero.root.visible);

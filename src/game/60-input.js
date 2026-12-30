@@ -61,6 +61,10 @@ var KEYMAP = {
   isField = (i) => i.target && /INPUT|SELECT|TEXTAREA/.test(i.target.tagName);
 addEventListener("keydown", (i) => {
   if (i.ctrlKey || i.metaKey || i.altKey) return;
+  if (Input2.grab) {
+    (i.preventDefault(), i.repeat || Input2.grab.key(i));
+    return;
+  }
   Input2.setMode("key");
   let t = KEYMAP[i.code];
   if (i.repeat) {
@@ -106,7 +110,18 @@ var VIB = { on: 1 },
 function bindCanvas(i, t, e) {
   let n = null,
     s = new Map();
+  /* 絵巻: 一本指でまわし、二本指かホイールで寄る */
+  let gap = 0,
+    span = () => {
+      let q = [...s.values()];
+      return q.length > 1 ? Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]) : 0;
+    };
+  i.addEventListener("wheel", (o) => Input2.viewing && (o.preventDefault(), (Input2.zoom = (Input2.zoom || 0) + Math.sign(o.deltaY) * 0.08)), { passive: !1 });
   (i.addEventListener("pointerdown", (o) => {
+    if (Input2.viewing) {
+      (o.pointerType === "touch" && Input2.setMode("touch"), i.setPointerCapture(o.pointerId), s.set(o.pointerId, [o.clientX, o.clientY]), (gap = span()));
+      return;
+    }
     (Input2.on.any(),
       o.pointerType === "touch" && Input2.setMode("touch"),
       Input2.playing &&
@@ -114,7 +129,7 @@ function bindCanvas(i, t, e) {
         o.preventDefault(),
         o.pointerType === "mouse" && Input2.mouse
           ? (Input2.setMode("key"), mouseSync(o.buttons))
-          : o.pointerType === "touch" && !n && o.clientX < innerWidth * 0.46 && o.clientY > innerHeight * 0.28
+          : o.pointerType === "touch" && !n && (Input2.lefty ? innerWidth - o.clientX : o.clientX) < innerWidth * 0.46 && o.clientY > innerHeight * 0.28
           ? ((n = { id: o.pointerId, x: o.clientX, y: o.clientY }),
             (t.style.left = o.clientX + "px"),
             (t.style.top = o.clientY + "px"),
@@ -122,7 +137,7 @@ function bindCanvas(i, t, e) {
           : s.set(o.pointerId, [o.clientX, o.clientY])));
   }),
     i.addEventListener("pointermove", (o) => {
-      if (o.pointerType === "mouse" && Input2.mouse) {
+      if (o.pointerType === "mouse" && Input2.mouse && !Input2.viewing) {
         o.buttons !== mouseDown && Input2.playing && mouseSync(o.buttons);
         return;
       }
@@ -137,6 +152,12 @@ function bindCanvas(i, t, e) {
         Input2.stick = [a * f, -u * f];
       } else if (s.has(o.pointerId)) {
         let a = s.get(o.pointerId);
+        if (Input2.viewing && s.size > 1) {
+          ((a[0] = o.clientX), (a[1] = o.clientY));
+          let g = span();
+          (gap && (Input2.zoom = (Input2.zoom || 0) + (gap - g) / 260), (gap = g));
+          return;
+        }
         ((Input2.look[0] += o.clientX - a[0]), (Input2.look[1] += o.clientY - a[1]), (a[0] = o.clientX), (a[1] = o.clientY));
       }
     }));
@@ -187,6 +208,10 @@ function pollPad(i) {
     let a = n(o),
       u = i3[o];
     if (((i3[o] = a), a !== !!u)) {
+      if (Input2.grab) {
+        a && Input2.grab.btn(o);
+        continue;
+      }
       if (a) {
         Input2.setMode("pad");
         let l = Input2.playing;
