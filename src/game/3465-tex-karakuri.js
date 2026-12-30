@@ -62,14 +62,22 @@ function karakuriTex() {
           kuma(g, "#24101c", X(s * 0.1), Y(0.2), X(s * 0.36), Y(0.36), X(s * 0.76), Y(0.56), 17);
         } else {
           // まろ眉
-          glow(g, w, h, X(s * 0.32), Y(0.5), w * 0.062, "#4c2c40ff");
-          glow(g, w, h, X(s * 0.32), Y(0.5), w * 0.05, "#4c2c40ff");
+          g.save();
+          g.translate(X(s * 0.3), Y(0.47));
+          g.rotate(-s * 0.18);
+          g.scale(1, 0.62);
+          glow(g, w, h, 0, 0, w * 0.066, "#5c3448ff");
+          g.beginPath();
+          g.arc(0, 0, w * 0.034, 0, 7);
+          g.fillStyle = "#4c2c40";
+          g.fill();
+          g.restore();
         }
         // 仕掛けの割れ目
         g.beginPath();
-        g.moveTo(X(s * 0.17), Y(-0.46));
-        g.lineTo(X(s * 0.2), Y(-1.1));
-        line(g, "#8c5c60", 5);
+        g.moveTo(X(s * (oni ? 0.17 : 0.2)), Y(oni ? -0.46 : -0.3));
+        g.lineTo(X(s * (oni ? 0.2 : 0.22)), Y(-1.1));
+        line(g, oni ? "#8c5c60" : "#b48484", oni ? 5 : 3.5);
       }
       // 額の花鈿
       for (let k = 0; k < 5; k++) {

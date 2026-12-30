@@ -220,7 +220,7 @@ var KK_REST = {
           for (let s of side ? [side] : [-1, 1]) {
             b.at(s * 0.45, 0.42, -0.02, 0, s * 0.5, -s * 0.12).plate([-0.05, -0.12, 0.05, -0.1, 0.08, 0.06, 0.02, 0.14, -0.05, 0.1], 0.07, { ...kkStyle("face", T.lid), uv: () => [0.5, 0.8], bulge: 0.4, lw: 0.7 }).off();
           }
-          if (!side || side > 0) b.ball(0, 0.335, 0.462, 0.028, 0.036, 0.035, { ...kkStyle("face", T.lid), n: 8, m: 12, lw: 0.35, uv: () => [0.5, 0.85] });
+          if (!side || side > 0) b.ball(0, 0.335, 0.462, 0.028, 0.036, 0.035, { ...kkStyle("face", T.lid), n: 8, m: 12, lw: 0.12, uv: () => [0.5, 0.85] });
           let n = node(H);
           addMesh(b, this.M.head, n);
           return n;
@@ -248,7 +248,21 @@ var KK_REST = {
       this.lens.visible = !1;
       // 口の中と、くちびる
       let b = new Builder(kkStyle("hair", T.hair));
-      b.tube([[-0.062, 0.232, 0.446], [-0.028, 0.244, 0.46], [0, 0.236, 0.464], [0.028, 0.244, 0.46], [0.062, 0.232, 0.446]], [[0.006, 0.006], [0.019, 0.018], [0.016, 0.016], [0.019, 0.018], [0.006, 0.006]], { ...kkStyle("red", T.lip), n: 12, m: 8, lw: 0.4 });
+// 姫の口は、小さくほほえむ。鬼の口は、あごごと開く
+      let lo = new Builder(kkStyle("red", T.lip)),
+        lh = new Builder(kkStyle("red", T.lip));
+      lo.tube([[-0.062, 0.232, 0.446], [-0.028, 0.244, 0.46], [0, 0.236, 0.464], [0.028, 0.244, 0.46], [0.062, 0.232, 0.446]], [[0.006, 0.006], [0.019, 0.018], [0.016, 0.016], [0.019, 0.018], [0.006, 0.006]], { ...kkStyle("red", T.lip), n: 12, m: 8, lw: 0.4 });
+      addMesh(lo, this.M.head, (this.lipO = node(H)));
+      lh.tube([[-0.07, 0.278, 0.44], [-0.032, 0.268, 0.459], [0, 0.262, 0.463], [0.032, 0.268, 0.459], [0.07, 0.278, 0.44]], [[0.004, 0.004], [0.018, 0.014], [0.013, 0.013], [0.018, 0.014], [0.004, 0.004]], { n: 14, m: 8, lw: 0.4 });
+      addMesh(lh, this.M.head, (this.lipH = node(H)));
+      let ll = new Builder(kkStyle("red", T.lip));
+      ll.ball(0, 0, 0.012, 0.033, 0.017, 0.014, { n: 8, m: 14, lw: 0.4 });
+      this.lipL = node(this.lipH, 0, 0.243, 0.444);
+      addMesh(ll, this.M.head, this.lipL);
+      let lm = new Builder(kkStyle("dark", T.dark));
+      lm.ball(0, 0, 0, 0.034, 0.03, 0.012, { n: 8, m: 14, lw: 0 });
+      this.lipM = node(this.lipH, 0, 0.252, 0.446);
+      addMesh(lm, this.M.head, this.lipM);
       // 髪: うしろへ結いあげる
       let hs = (e) => kkStyle("hair", T.hair, { n: 13, m: 9, lw: -0.8, ...e }),
         out = (p) => [p[0], p[1] - 0.4, p[2]];
@@ -703,6 +717,12 @@ var KK_REST = {
         e.l.rotation.x = lerp(-0.85, 1.15, clamp(max(a.lid * 0.8, look ? 0 : bl)));
       }
       this.lens.scale.setScalar(look ? 1.35 : 1 + 0.06 * sin(T * 7));
+      this.jaw.visible = this.lipO.visible = on;
+      this.lipH.visible = !on;
+      let mo = clamp(a.jaw * 1.4);
+      this.lipM.scale.set(0.8 + mo * 0.25, 0.15 + mo, 1);
+      this.lipM.position.y = 0.254 - mo * 0.014;
+      this.lipL.position.y = 0.243 - mo * 0.036;
       this.jaw.rotation.x = a.jaw * (on ? 1 : 0.55) + (shake > 0.5 ? 0.12 * max(0, sin(T * 50)) : 0);
       this.root.updateMatrixWorld(!0);
       kkM.copy(this.sc.matrixWorld).invert();
