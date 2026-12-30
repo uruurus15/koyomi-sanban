@@ -152,7 +152,7 @@ gl_FragColor.rgb *= kM; } }`,
     [0.2, 0.13],
     [0.44, 0],
   ],
-  y5 = { bolt: ["#2f6cf0", "#a8dcff"], ghost: ["#2f62ff", "#b8f0ff"], wave: ["#2c78c4", "#fff6ec"], mizu: ["#2a8c94", "#f4fff0"], foxring: ["#8a34f0", "#ffd0ff"], oni: ["#12a070", "#e0ffc8"], gale: ["#2f9c8c", "#f4ffe8"], ito: ["#d83c68", "#ffeef4"], haguruma: ["#c83c5c", "#ffe0a0"], don: ["#f07a1c", "#fff0b0"], "": ["#ff7a4a", "#ffe9cf"] },
+  y5 = { ike: ["#38a8e0", "#f4feff"], bolt: ["#2f6cf0", "#a8dcff"], ghost: ["#2f62ff", "#b8f0ff"], wave: ["#2c78c4", "#fff6ec"], mizu: ["#2a8c94", "#f4fff0"], foxring: ["#8a34f0", "#ffd0ff"], oni: ["#12a070", "#e0ffc8"], gale: ["#2f9c8c", "#f4ffe8"], ito: ["#d83c68", "#ffeef4"], haguruma: ["#c83c5c", "#ffe0a0"], don: ["#f07a1c", "#fff0b0"], "": ["#ff7a4a", "#ffe9cf"] },
   RingFx = class {
     constructor(t) {
       let n = b5.length,
@@ -229,7 +229,7 @@ gl_FragColor.rgb *= kM; } }`,
       for (let a of t.haz)
         if (a.kind === "ring" && a.t >= 0 && a.look !== "toguro") {
           let u = a.look,
-            l = u === "wave" || u === "mizu",
+            l = u === "wave" || u === "mizu" || u === "ike",
             c = l ? this.sea[r++] : this.wall[o++];
           if (!c) continue;
           let h = c.material.uniforms,

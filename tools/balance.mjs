@@ -29,6 +29,8 @@ function bot(sk, r) {
       const k = dm.R.findIndex(([a, u]) => f.b.t < u + dm.L);
       if (!plan(dm.R[k]).miss) return (prevIn = o);
     }
+    // 四つ: 打ちつづけて押しかえす
+    if (p.st === "kumi") return f.f % [14, 11, 8][sk.react > 20 ? 0 : sk.react > 13 ? 1 : 2] === 0 ? { ...o, attack: 1 } : o;
     // 一騎打ち: 光るまで待ち、光ったら振る
     const ik = f.b.mv && f.b.mv.id === "ikki" && f.b.mv.d;
     if (ik && !ik.st && f.b.t > 30) {
@@ -39,7 +41,7 @@ function bot(sk, r) {
     let soon = 99, dir = null, must = null, run = null;
     for (const h of f.haz) {
       const q = plan(h);
-      if (q.miss || f.f - q.born < sk.react || (!h.dmg && h.look !== "dash" && h.look !== "dive")) continue;
+      if (q.miss || f.f - q.born < sk.react || (!h.dmg && h.look !== "dash" && h.look !== "dive" && h.look !== "oyogi")) continue;
       const T = -h.t, k = h.kind;
       if (k === "ring") {
         if (h.t < -8) continue;

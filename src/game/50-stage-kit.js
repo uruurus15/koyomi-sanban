@@ -208,6 +208,8 @@ var fadeDown = (i, t, e, n, s, r = 1) => {
 function makeGround(i, { r: t = ARENA_R + 0.9, map: e, tile: n, ts: s = 3.4, tk: r = 0.8, uni: o = {}, pars: a = "", base: u = "", post: l = "" }) {
   let c = { uTile: uni(n), uTs: uni(1 / s), uTk: uni(r), ...o },
     h = new LambertMaterial({ map: e });
+  // 塗りかたは舞台ごとにちがう。鍵を分けないと、さきに組んだ舞台のものが使いまわされる
+  h.customProgramCacheKey = () => "ground" + a + u + l;
   h.onBeforeCompile = (d) => {
     (Object.assign(d.uniforms, c),
       (d.vertexShader = d.vertexShader

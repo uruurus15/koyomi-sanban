@@ -272,6 +272,7 @@ var COMBO = {
           (e.lunge = clamp(this.near() - 2.2, 0, 1.3) * (this.near() < 4.6)),
           this.emit("swing", { n: d }));
       }
+      e.held = !!t.hold;
       switch ((t.hold || (e.hold = 0), e.st)) {
         case "idle":
           (a > 0.1 && ((u = s * 6 * (this.c.speed || 1)), (l = r * 6 * (this.c.speed || 1)), (e.dir = turn(e.dir, atan2(s, r), 0.3)), (e.move = a)),

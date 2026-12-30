@@ -340,6 +340,21 @@ defSounds("fight", {
     }
     return Mt(Vt(o, Ot(We(Ut(X(2.6), 270), 3000, 0.6), 0.3, 2.2, 1.6)), 0.74);
   },
+  // 九千坊: ぐわっ、張り手、水、柝
+  gwa: () => Mt(Ot(li(ys(Vt(en(0.34, 196, 150, 1.6, 14, 16), en(0.34, 398, 296, 0.8, 16, 18), We(Ut(X(0.34), 331), 1300, 0.9)), 34, 0.55), 2300), 0.008, 0.28, 1.2), 0.52),
+  hari: () => Mt(Vt(Ot(li(Ut(X(0.16), 332), 3400), 0.001, 0.07), ci(X(0.3), 150, 0.8, 0, 0.05), Ot(en(0.16, 420, 160, 0.8, 0, 3), 0.001, 0.09)), 0.6),
+  ki: () => Mt(Vt(It(X(0.5), 1046, Sn, 1, 0, 0.03), It(X(0.5), 1660, Sn, 0.8, 0, 0.025), Ot(ks(Ut(X(0.04), 333), 1800), 0.001, 0.012)), 0.55),
+  pocha: () => Mt(Vt(Ot(en(0.3, 340, 920, 1, 0, 2), 0.004, 0.12), Ot(We(Ut(X(0.3), 334), 1900, 0.8), 0.003, 0.2, 1.4)), 0.42),
+  roarKp: () => {
+    let o = X(2.4);
+    for (let [at, f, l] of [[0, 178, 0.3], [0.34, 206, 0.26], [0.7, 160, 1.4]]) {
+      let v = Vt(en(l, f * 1.2, f * 0.86, 2.2, 13, 9), en(l, f * 2.1, f * 1.5, 1.1, 16, 11), We(Ut(X(l), 335 + f), 1150, 0.9));
+      v = Ot(li(ys(v, 32, 0.6), 2300), 0.02, l * 0.95, 1.2);
+      let s = Math.floor(at * 44100);
+      for (let i = 0; i < v.length && s + i < o.length; i++) o[s + i] += v[i];
+    }
+    return Mt(o, 0.74);
+  },
   // 隠神刑部: 腹つづみ、どろん、鉄の釜、石、小判、「ワーッハッハ」
   pon: () => Mt(Vt(Ot(en(0.7, 262, 176, 1.5, 0, 3), 0.002, 0.42, 1.5), ci(X(0.7), 88, 0.9, 0, 0.12), It(X(0.4), 392, Sn, 0.5, 0, 0.06), Ot(li(Ut(X(0.1), 301), 2200), 0.001, 0.03)), 0.62),
   doron: () => Mt(Vt(ci(X(0.6), 74, 0.9, 0, 0.12), Ot(li(Ut(X(0.9), 302), 1500), 0.004, 0.7, 1.5), Ot(en(0.5, 240, 880, 0.7, 14, 17), 0.02, 0.36, 1.4), Ot(We(Ut(X(0.6), 303), 2600, 0.8), 0.02, 0.4, 1.6)), 0.6),
@@ -462,7 +477,7 @@ function V2() {
   i && (i.state === "suspended" && i.resume(), !N3 && ((N3 = !0), O2(i, Cp(), g3())));
 }
 var sfx = (i, t = 1, e = 1) => E2(i, t, "fight", e);
-var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG", jorou: "roarJ", shuten: "roarS", karakuri: "roarN", orochi: "roarO", hoo: "roarH", tanuki: "roarP", kage: "roarU2" },
+var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG", jorou: "roarJ", shuten: "roarS", karakuri: "roarN", orochi: "roarO", hoo: "roarH", tanuki: "roarP", kappa: "roarKp", kage: "roarU2" },
   EV_SOUND = {
     dodge: () => sfx("dodge", 1),
     swing: (i) => sfx(i.n === "a4" ? "swing3" : "swing", 0.9, { a1: 1, a2: 1.08, a3: 0.94, a4: 0.9 }[i.n]),
@@ -608,6 +623,33 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     kamago: () => sfx("goro", 1, 0.96 + Math.random() * 0.1),
     kamahit: () => sfx("kama", 0.9, 0.94 + Math.random() * 0.14),
     jizo: () => (sfx("slam", 1.2, 0.85), sfx("stones", 0.8), sfx("kan", 0.5, 0.5)),
+    kpgrunt: (i) => sfx("gwa", 0.9, i.lo ? 0.78 : 0.94 + Math.random() * 0.14),
+    shikiri: () => (sfx("ki", 0.9), sfx("gwa", 0.7, 0.85)),
+    hakkeyoi: () => (sfx("ki", 1.1, 0.92), setTimeout(() => sfx("ki", 1.1), 190), sfx("gwa", 0.9, 1.1)),
+    harite: (i) => (sfx("hari", 1, 0.94 + (i.k % 3) * 0.05), sfx("swing", 0.4, 1.2)),
+    morote: () => (sfx("hari", 1.3, 0.72), sfx("slam", 0.8, 1.2), sfx("bigsplash", 0.4, 1.3)),
+    buchi: () => (sfx("gust", 0.9, 1.1), sfx("gwa", 1.1, 0.8)),
+    tawara: () => (sfx("slam", 1.2, 0.8), sfx("bigsplash", 0.9), sfx("ki", 0.6)),
+    shiko: () => (sfx("slam", 1.2, 0.76), sfx("pon", 0.8, 0.6), sfx("bigsplash", 0.45, 1.2)),
+    mizu: (i) => (sfx("pocha", 1.1, 0.8 + i.k * 0.05), sfx("bigsplash", 0.35, 1.5)),
+    neko: () => (sfx("ki", 1.4, 1.2), sfx("hari", 1.3, 1.25)),
+    nobi: () => (sfx("twang", 0.7, 0.6), sfx("hari", 0.9, 0.85)),
+    nagi: () => sfx("gust", 1, 1),
+    koura: () => sfx("spinsilk", 0.9, 0.7),
+    dobon: (i) => sfx("bigsplash", i.s ? 0.6 : 1.1, i.s ? 1.25 : 0.85),
+    oyogi: () => (sfx("bigsplash", 0.8, 1.2), sfx("gust", 0.8, 1.3)),
+    chakuchi: () => (sfx("slam", 1.4, 0.66), sfx("bigsplash", 1)),
+    spill: (i) => sfx("pocha", 1.1, 1 + 0.12 * (3 - i.left)),
+    refill: (i) => sfx("pocha", i.rain ? 0.6 : 1, 0.7),
+    karappo: () => (sfx("breakk", 1, 1.2), sfx("gwa", 1.2, 1.3), sfx("ki", 1)),
+    karaburi: () => sfx("gwa", 0.8, 1.35),
+    kumi: () => (sfx("slam", 0.9, 1.1), sfx("ki", 1.2), sfx("gwa", 1, 0.8)),
+    oshi: (i) => (sfx("hari", 0.7, 1.2 + min(12, i.k) * 0.03), i.k % 3 === 0 && sfx("gwa", 0.5, 1.1)),
+    oshidashi: () => (sfx("ouchi", 1.2), sfx("bigsplash", 1.1), sfx("ki", 1.3), sfx("jingle", 0.8)),
+    kpnage: () => (sfx("slam", 1.2, 0.8), sfx("gwa", 1.1, 0.75)),
+    mizuiri: () => sfx("ki", 1),
+    hasu: (i) => (sfx("pocha", 1.2, 0.8 + i.k * 0.1), sfx("ki", 0.9, 1 + i.k * 0.1)),
+    oomizu: () => (sfx("bigsplash", 1.5, 0.72), sfx("gust", 1, 0.7)),
     kan: () => sfx("kan", 0.9, 0.96 + Math.random() * 0.1),
     koban: () => sfx("chari", 1),
     koban1: () => (sfx("chari", 0.9, 1.3), sfx("full", 0.5)),

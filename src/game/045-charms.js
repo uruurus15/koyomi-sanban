@@ -7,6 +7,7 @@ var CHARMS = {
   hayabi: { name: "早火", of: "kyubi", ico: "火", t: "狐火が、倍のはやさでたまり、よく効く。そのかわり、杖の力が落ちる。", chg: 2, fire: 1.3, staff: 0.86 },
   yotsume: { name: "四つ目", of: "tengu", ico: "四", t: "四つ目の大ぶりが、とても重い。そのかわり、ほかの打ちは軽くなる。", a4: 1.65, staff: 0.86 },
   konoha: { name: "木の葉", of: "tanuki", ico: "葉", t: "よけるのが、三回つづけられる。そのかわり、青い帯がたまりにくい。", dod: 1, gauge: 0.7 },
+  myoyaku: { name: "妙薬", of: "kappa", ico: "薬", t: "四つ目の大ぶりが当たるたびに、体力がすこしもどる。そのかわり、おにぎりは一つ。", suck: 5, heals: -2 },
   migawari: { name: "身代わり", of: "gasha", ico: "身", t: "一度だけ、たおれずに持ちこたえる。そのかわり、おにぎりは二つ。", save: 1, heals: -1 },
   kyubi: { name: "九尾", of: "jorou", ico: "尾", t: "青い帯が、はやくたまる。そのかわり、おにぎりは二つ。", gauge: 1.6, heals: -1 },
   yoi: { name: "酔いどれ", of: "shuten", ico: "酔", t: "傷を受けるほど、与える傷がふえる。そのかわり、おにぎりの治りが半分。", drunk: 0.9, cure: 0.5 },

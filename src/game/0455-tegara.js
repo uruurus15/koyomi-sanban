@@ -8,6 +8,7 @@ var TEGARA = {
     kyubi: { of: "kyubi", s: "火", name: "狐火くらべ", t: "狐火を、5つ打ちかえして勝つ。", ok: (f) => f.cnt("return") > 4 },
     tengu: { of: "tengu", s: "風", name: "神風しのぎ", t: "神風に吸われても、傷を受けずに勝つ。", ok: (f) => f.clean("kamikaze") },
     tanuki: { of: "tanuki", s: "葉", name: "化けの皮", t: "化けくらべで、本物を見やぶって勝つ。", ok: (f) => f.cnt("mitsuketa") > 0 },
+    kappa: { of: "kappa", s: "皿", name: "押し出し", t: "はっけよいで組みあって、河童を押し出して勝つ。", ok: (f) => f.cnt("oshidashi") > 0 },
     gasha: { of: "gasha", s: "骸", name: "あごの下", t: "大きな息を、傷を受けずにしのいで勝つ。", ok: (f) => f.clean("ibuki") },
     jorou: { of: "jorou", s: "糸", name: "糸切り", t: "床に張った糸を、4つ切って勝つ。", ok: (f) => f.cnt("webcut") > 3 },
     shuten: { of: "shuten", s: "酒", name: "酒のじゃま", t: "酒を飲んでいる鬼を打ち、むせさせて勝つ。", ok: (f) => f.cnt("choke") > 0 },
