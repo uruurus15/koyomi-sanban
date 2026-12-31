@@ -1043,8 +1043,27 @@ var KY_REST = {
         tk = 0.12;
         for (let T of d.T) {
           let q = c - T;
-          q > -14 && q < 0 && ((o.neck = [-0.55, 0, 0]), (o.by += 0.35));
-          q >= 0 && q < 14 && ((o.neck = [0.45, 0, 0]), (o.jaw = 1), (o.by -= 0.6), (k = 0.55));
+          if (q > -46 && q < 0) {
+            // 身をそらせて火をため、左右にゆれながら、のびあがる
+            let e = smooth((q + 46) / 32),
+              side = d.T.indexOf(T) % 2 ? 1 : -1;
+            o.body = [o.body[0] - 0.26 * e, side * 0.3 * e, side * 0.1 * e];
+            o.neck = [lerp(o.neck[0], -0.5, e), -side * 0.32 * e, 0];
+            o.by += 0.5 * e + 0.03 * sin(c * 1.3) * e;
+            o.fan = lerp(o.fan, 1.75, e);
+            tk = 0.12 + 0.16 * e;
+          }
+          if (q >= 0 && q < 18) {
+            // 前へたたきつけるように、いっせいに放つ
+            let e = q < 5 ? 1 : 1 - smooth((q - 5) / 13);
+            o.body = [lerp(o.body[0], 0.3, e), 0, 0];
+            o.neck = [0.45 * e, 0, 0];
+            o.jaw = 1;
+            o.by -= 0.95 * e;
+            o.fan = lerp(o.fan, 0.75, e);
+            tk = 0.45;
+            k = 0.6;
+          }
         }
         c > d.T[3] + 26 && setPose(o, KY_REST);
       } else {

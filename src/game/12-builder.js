@@ -377,7 +377,23 @@ var Atlas = class {
     }
     build() {
       let t = new BufferGeometry(),
-        e = (a, u, l) => t.setAttribute(a, new Float32Attr(u, l)),
+        // 値のはばに合わせて、小さな入れ物につめる(ぜんぶ 0 なら、持たない)
+        e = (a, u, l, T) => {
+          let lo = 0,
+            hi = 0;
+          for (let q = 0; q < u.length; q++) (u[q] < lo && (lo = u[q]), u[q] > hi && (hi = u[q]));
+          if (T === 0) {
+            if (!lo && !hi) return;
+          } else if (T && lo >= (T === Int16Array || T === Int8Array ? -1.0001 : 0) && hi <= 1.0001) {
+            let K = T === Int16Array ? 32767 : T === Int8Array ? 127 : T === Uint16Array ? 65535 : 255,
+              m = l === 3 ? 4 : l,
+              c = u.length / l,
+              v = new T(c * m);
+            for (let q = 0; q < c; q++) for (let j = 0; j < l; j++) v[q * m + j] = Math.round(max(-1, min(1, u[q * l + j])) * K);
+            return t.setAttribute(a, new Ei(v, m, !0));
+          }
+          t.setAttribute(a, new Float32Attr(u, l));
+        },
         n = this.P.length / 3,
         s = new Map(),
         r = new Float32Array(n * 3),
@@ -396,14 +412,14 @@ var Atlas = class {
       }
       return (
         e("position", this.P, 3),
-        e("normal", this.N, 3),
-        e("on", r, 3),
-        e("uv", this.T, 2),
-        e("lc", this.L, 3),
-        e("st", this.S, 3),
+        e("normal", this.N, 3, Int16Array),
+        e("on", r, 3, Int8Array),
+        e("uv", this.T, 2, Uint16Array),
+        e("lc", this.L, 3, Uint16Array),
+        e("st", this.S, 3, Uint8Array),
         e("aux", this.A, 4),
-        e("rg", this.R, 1),
-        e("sp", this.Q, 1),
+        e("rg", this.R, 1, 0),
+        e("sp", this.Q, 1, 0),
         t.setIndex(this.I),
         t.computeBoundingSphere(),
         t

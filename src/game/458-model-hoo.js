@@ -390,19 +390,56 @@ var HO_REST = {
         k = 0.5;
       } else if (id === "ame") {
         sample(o, K.ame, t);
-        if (t > d.A && t < d.B - 16) ((o.wu = 0.95 + 0.4 * sin(Z * 13)), (shake = 0.5));
-        else t >= d.B - 16 && (setPose(o, HO_REST), (o.cr = 0.8), (k = 0.12));
+        if (t > d.A && t < d.B - 14) {
+          // 大きくはばたいて、羽をふりまく。打ちおろすたびに、体がうきあがる
+          let c = ((t - d.A) / (d.P * 2.6)) % 1,
+            e = c < 0.32 ? smooth(c / 0.32) : 1 - smooth((c - 0.32) / 0.68);
+          o.wu = lerp(1.2, -0.12, e);
+          o.ws = lerp(-0.4, 0.35, e);
+          o.wr = lerp(0.2, 0.55, e);
+          o.by = lerp(-0.12, 0.34, e);
+          o.hip = [lerp(-0.62, -0.28, e), 0.1 * sin(Z * 2.3), 0];
+          o.n1 = [lerp(-0.2, 0.3, e), 0, 0];
+          o.jw = 0.25 + 0.3 * e;
+          o.te = lerp(0.8, 0.35, e);
+          k = 0.42;
+        } else if (t >= d.B - 14) {
+          // 刺さった羽に火をつける: 首をのけぞらせて、鳴く
+          t < d.B + 34 ? (setPose(o, t < d.B - 2 ? { ...HO_CROUCH, wf: 0.8, wu: 0.4 } : { ...HO_ROAR, wu: 0.5 + 0.08 * sin(Z * 7) }), (shake = t > d.B - 2 ? 0.6 : 0), (k = 0.26)) : (setPose(o, HO_REST), (o.cr = 0.8), (k = 0.12));
+        }
       } else if (id === "hashira") {
         let q = t - (t > d.G + d.P * 0.55 && d.n > 1 ? d.P : 0);
         sample(o, K.hashira, q);
       } else if (id === "o") (sample(o, this.memo("o" + d.s, () => K.o(d.s)), t), (k = 0.55));
       else if (id === "nichirin") {
         if (t < d.A) (sample(o, K.rise, t), (o.fp = 1));
-        else if (t < d.E + 6) (setPose(o, { ...HO_ROAR, jw: 0.35, wu: 0.55 + 0.08 * sin(Z * 6), wf: 1, by: 0.05 }), (shake = 0.4), (k = 0.16));
+        else if (t < d.E + 6) {
+          // 炎の輪のかなめとして、ひといき逆へねじってから、輪といっしょに回る
+          let s = Math.sign(d.v),
+            u = t - d.A - d.W,
+            T2 = d.B - d.A - d.W,
+            tw = u < 0 ? -0.45 * s * smooth((u + d.W) / 30) : u < T2 ? (d.v * u) / 60 - 0.45 * s * (1 - smooth(u / 14)) : (d.v * T2) / 60 - (d.v * max(0, u - T2 - 40)) / 60 + (u < T2 + 40 ? 0.35 * s * smooth((u - T2) / 26) : 0.35 * s * (1 - smooth((u - T2 - 40) / 14))),
+            on = (u > 0 && u < T2) || u > T2 + 40;
+          setPose(o, on ? { ...HO_ROAR, jw: 0.45, wu: 0.34 + 0.2 * sin(Z * 5.2), ws: 0.12 + 0.12 * sin(Z * 5.2 - 0.9), by: 0.06 + 0.07 * sin(Z * 5.2 + 1.6), hip: [-0.52, 0, -0.14 * s * (u > T2 ? -1 : 1)] } : { ...HO_WUP, wu: 0.95, ws: -0.55, by: -0.18, jw: 0.1 });
+          let w = Z * 4.4;
+          on && ((o.fr = [-0.5, 0.26 * max(0, sin(w)), 0]), (o.fl = [0.5, 0.26 * max(0, -sin(w)), 0.25]));
+          o.spin = tw;
+          shake = 0.4;
+          k = 0.3;
+        }
         else t < d.E + 34 ? setPose(o, HO_SLAM) : (k = 0.14);
       } else if (id === "kagero") {
         sample(o, K.kii, t);
-        t > 24 && t < 24 + d.n * d.P && ((o.wu = 0.4 + 0.12 * sin(Z * 5)), (o.wd = 0.18 * sin(Z * 3)));
+        if (t > 24 && t < 24 + d.n * d.P) {
+          // まぼろしを放つたびに、片翼ずつふりはらって指図する
+          let q = t - 30,
+            c = ((q % d.P) + d.P) % d.P,
+            s = floor(q / d.P) % 2 ? 1 : -1,
+            up = c > d.P - 18 || q < 0;
+          up && (s = -s);
+          setPose(o, up ? { ...HO_WUP, wu: 0.8, wd: -s * 0.6, by: -0.08, hip: [-0.5, -s * 0.34, 0], n1: [-0.1, s * 0.25, 0], jw: 0.05 } : c < 16 ? { ...HO_ROAR, wu: 0.1, wd: s * 0.95, ws: 0.22, by: -0.2, bz: 0.25, hip: [-0.12, s * 0.42, 0], n1: [0.35, -s * 0.3, 0], jw: 0.7 } : { ...HO_ROAR, wu: 0.4 + 0.1 * sin(Z * 5), wd: 0, by: 0, jw: 0.2 });
+          k = c < 16 && !up ? 0.45 : 0.16;
+        }
         t > 34 + d.n * d.P && (setPose(o, HO_REST), (k = 0.14));
       } else if (id === "yomi") {
         if (t < d.A + 2) (sample(o, K.moe, t), (shake = t > 20 ? 0.7 : 0));

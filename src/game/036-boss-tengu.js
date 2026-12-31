@@ -322,7 +322,7 @@ var /** 風で相手を (vx,vz) m/s だけ流す。よけのあいだは効か�
                 f.strike({ kind: "circle", on: "", x, z, r: me ? 1.9 : 1.6, delay: 50, act: 4, dmg: 16, kb: 6, look: "stone", quiet: me ? 0 : 1 });
               },
             ]);
-          return { dur: 34 + n * P + 24, rest: 14, d: { E: 34 + n * P }, ev, step: (f, b, t, dt) => turnTo(b, f, 0.05 * dt) };
+          return { dur: 34 + n * P + 24, rest: 14, d: { E: 34 + n * P, P }, ev, step: (f, b, t, dt) => turnTo(b, f, 0.05 * dt) };
         },
       },
       /* 神隠しの風: まん中へ吸いこみ、荒れくるってから、外へ吹きとばす */

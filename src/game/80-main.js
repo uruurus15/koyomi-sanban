@@ -174,6 +174,7 @@ function resize() {
 }
 addEventListener("resize", resize);
 var sets = {},
+  setN = 0,
   MODELS = { ushi: UshiModel, musha: MushaModel, ryu: RyuModel, kyubi: KyubiModel, tengu: TenguModel, tanuki: TanukiModel, kappa: KappaModel, gasha: GashaModel, jorou: JorouModel, shuten: ShutenModel, karakuri: KarakuriModel, orochi: OrochiModel, hoo: HooModel, kage: KageModel },
   cur = null,
   sel = Save.last;
@@ -188,9 +189,43 @@ function warmUp(i) {
   } catch {}
   for (let [e, n, s] of t) ((e.visible = n), (e.frustumCulled = s));
 }
+/** しばらく出番のない相手と舞台を、しまう。絵も形も大きいので、ためておくとメモリが足りなくなる */
+function freeSets(next) {
+  let keep = quality() > 1 ? 4 : 3,
+    L = Object.keys(sets).filter((k) => k !== next && sets[k] !== cur && sets[k].kids);
+  L.sort((a, b) => (sets[a].at || 0) - (sets[b].at || 0));
+  while (L.length > keep - 1) freeSet(L.shift());
+}
+function freeSet(id) {
+  let t = sets[id],
+    T = new Set(),
+    tex = (v) => {
+      if (v && v.isTexture) T.add(v);
+      else if (Array.isArray(v)) v.forEach(tex);
+    };
+  delete sets[id];
+  for (let k of t.kids) {
+    k.traverse((o) => {
+      o.geometry && o.geometry.dispose();
+      o.isInstancedMesh && o.dispose();
+      o.shadow && o.shadow.map && (o.shadow.map.dispose(), (o.shadow.map = null));
+      for (let m of [].concat(o.material || [], o.customDepthMaterial || [])) {
+        for (let q in m) tex(m[q]);
+        // 地面のように、あとから足した絵は、描く側だけが知っている
+        for (let U of [m.uniforms, (renderer.properties.get(m) || {}).uniforms]) for (let q in U || {}) U[q] && tex(U[q].value);
+        m.dispose();
+      }
+    });
+    scene.remove(k);
+  }
+  t.stage.free && t.stage.free();
+  for (let v of T) v.dispose();
+}
 function loadSet(i) {
   if (sets[i]) return sets[i];
-  let t = (sets[i] = { id: i, stage: new Stage(BOSSES[i].stage, scene, quality()) });
+  freeSets(i);
+  let had = new Set(scene.children),
+    t = (sets[i] = { id: i, stage: new Stage(BOSSES[i].stage, scene, quality()) });
   return (
     (t.stage.fx = fx),
     (t.b = new MODELS[i](scene)),
@@ -201,11 +236,13 @@ function loadSet(i) {
         : [0, 1].map(() => new Trail(scene, { ryu: "#4ab8ff", kyubi: "#c45cff", tengu: "#7ad8c8", tanuki: "#ffb85c", kappa: "#7ae8c0", gasha: "#e8dcc0", jorou: "#ff4a6a", shuten: "#ff7a2c", karakuri: "#ff5a7a", orochi: "#5cd0a0", hoo: "#ff8a2c" }[i] || "#ff6a3a", "#fff2dc", 16, 0.14, 0.6))),
     (t.gh = i === "musha" ? [0, 1, 2].map(() => new MushaModel(scene, !0)) : []),
     (t.ps = [vec(), vec()]),
+    (t.kids = scene.children.filter((o) => !had.has(o))),
     t
   );
 }
 function showSet(i) {
   let t = loadSet(i);
+  t.at = ++setN;
   for (let e in sets) {
     let n = sets[e],
       s = n === t;

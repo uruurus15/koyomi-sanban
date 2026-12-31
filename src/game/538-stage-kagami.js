@@ -349,6 +349,9 @@ void main(){ vec2 p = vP.xz; float d = length(p), dv = length(vP - cameraPositio
       acc[i] > 1.35 && ((acc[i] = 0), this.ripple(p.x, p.z, 0.42));
     },
     /** 水にうつる景色を、さかさのカメラでえがく */
+    free() {
+      rt && rt.dispose();
+    },
     mirror(rd, scene, cam, w, h, hide) {
       if (!rt) return;
       let k = qual > 1 ? 0.6 : 0.42,

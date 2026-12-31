@@ -384,6 +384,37 @@ var jrStyle = (kind, r, e) => ({
         P.jw = 0.55;
         P.y += 0.1 * sin(T * 13);
         P.ax = -0.16 + 0.08 * sin(T * 13);
+        if (id === "itodama") {
+          // 玉を吐くたびに、腹をしぼり、体ごと前へつきだす
+          let q = t - 26 + 8,
+            c = q % 13;
+          if (q > 0 && t < d.E + 4) {
+            let s = floor(q / 13) % 2 ? 1 : -1;
+            if (c < 8) ((P.z = -0.5 * smooth(c / 7)), (P.rx = -0.34), (P.ax = 0.3), (P.jw = 0.25));
+            else ((P.z = 0.65), (P.rx = 0.06), (P.ax = -0.3), (P.jw = 1), (P.hy = s * 0.12));
+            kk = 0.5;
+          }
+        } else {
+          // 糸を高くたぐりあげ、張るのにあわせて、ふりおろす
+          let n = clamp(round((t - 62) / d.P), 0, d.n - 1),
+            h = t - 70 - n * d.P,
+            s = n % 2 ? 1 : -1;
+          if (h > -26 && h < 0) {
+            let e = smooth((h + 26) / 18);
+            rear(0.75 * e);
+            P.ay = 0.22 * s * e;
+            P.jw = 0.2;
+            kk = 0.26;
+          } else if (h >= 0 && h < 15) {
+            front((q) => [q * 2.9 + s * 0.9, 0.05, 4.3, 0.2, 1]);
+            P.y = -0.75;
+            P.rx = 0.22;
+            P.z = 0.45;
+            P.ay = -0.22 * s;
+            P.jw = 1;
+            kk = 0.55;
+          }
+        }
       } else if (id === "hiki") {
         if (t < d.T + d.W - 4) (weave(0.6), (P.rx = -0.24), (P.jw = 0.4));
         else if (d.got) (front((s) => [s * 0.4, 1.7 + 0.5 * sin(T * 16 + s * 1.6), 2.6 + 0.8 * cos(T * 16 + s * 1.6), 0.5, 1]), (P.rx = -0.2), (P.z = -0.3), (P.jw = 0.9));

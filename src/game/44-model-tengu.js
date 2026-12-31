@@ -660,7 +660,14 @@ var TG_REST = {
       } else if (id === "tsubasa") (sample(o, K.tsubasa, t), (spin = o.spin), (k = 0.6));
       else if (id === "tsubute") {
         sample(o, K.jingle, t);
-        if (t > 30 && t < d.E) ((o.hr = [o.hr[0], o.hr[1] + sin(t * 0.55) * 0.08, o.hr[2]]), (shake = 0.6));
+        if (t > 26 && t < d.E) {
+          // うちわで空をあおぎ、石を落とす。三つごとに、大きくふりおろす
+          let P = (d.P || 13) * 3,
+            c = (((t - 34) % P) + P) % P;
+          setPose(o, c < 6 ? { hl: [0.35, 1.5, 1.15], fd: [-0.2, -0.25, 1], chest: [0.3, -0.35, 0], head: [-0.2, 0.3, 0], hip: [0.1, -0.1, 0], by: -0.24, wf: 0.95, wu: -0.1, ws: 0.3 } : c < P - 12 ? { hl: [0.6, 1.75, 0.95], fd: [0.1, 0.4, 0.9], chest: [0.16, -0.2, 0], head: [-0.12, 0.15, 0], by: -0.14, wf: 0.8, wu: 0.2, ws: 0 } : { hl: [0.95, 2.75, -0.15], fd: [0.35, 0.9, -0.35], chest: [-0.22, 0.35, 0], head: [-0.2, -0.3, 0], by: 0.05, wf: 0.95, wu: 0.6, ws: -0.4 });
+          o.hr = [-0.8, 1.95 + 0.06 * sin(t * 0.55), 0.6];
+          k = c < 6 ? 0.55 : 0.2;
+        }
       } else if (id === "kamikaze") {
         setPose(o, TG_HOVER);
         let q = t * 0.13;
