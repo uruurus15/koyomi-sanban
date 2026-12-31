@@ -2362,15 +2362,18 @@ function updateCamera(i, t) {
     ((Cam.d = damp(Cam.d, 6.4 + p + (f ? 2 : 0) + (r ? 1.6 : 0) + clamp((h - 6) * 0.14, 0, 1.3) + Cam.up * 2 + Cam.gi * 3.2 + Cam.ov * (r ? 4.4 : 3), 4, i)),
       (Cam.h = damp(Cam.h, 2.9 + (cur.id === "kage" ? 1.5 : 0) + p * 0.5 + (f ? 1.6 : 0) + clamp((4.5 - h) * 0.32, 0, 1.2) + Cam.ov * (r ? 6.4 : 5.4), 3 + Cam.ov * 2, i)));
     // 相手が自分と同じ背たけのとき、かさならないように肩ごしに見おろす
-    let sm = cur.id === "kage" ? 1 : 0;
+    // ほかの相手も、近いほど少しだけ横へまわり、ふりかぶりが頭でかくれないようにする
+    let sm = cur.id === "kage" ? 1 : big || f || ov || n.st === "dead" ? 0 : (SHO[cur.id] || 0) * (r ? 0.7 : 1) * (1 - Cam.gi);
     Cam.so = damp(Cam.so || 0, sm * (0.16 + 0.26 * clamp((6 - h) / 4)), 3, i);
     let d = Cam.yaw + Cam.oy + Cam.so,
       v = Cam.op,
-      m = Cam.d * (1 - 0.2 * Cam.sp) * cos(v);
+      m = Cam.d * (1 - 0.2 * Cam.sp) * cos(v),
+      // 注視点は、ふたりのあいだへ寄せる
+      dl = d - (cur.id === "kage" ? 0 : Cam.so * 0.8);
     Je.set(o - sin(d) * m, max(0.7, Cam.h * (1 - 0.3 * Cam.sp) + Cam.d * sin(v)), a - cos(d) * m);
     let g = (clamp(h * 0.42, 1.4, 4.2) + big * 0.8) * (1 - Cam.ov * 0.9);
     big && cur.b.head3(Je0);
-    (ln.set(o + sin(d) * g, lerp(1.35, cur.id === "ryu" ? 2.1 : 1.8, clamp(h / 8)) + (n.y || 0) * 0.12 + big * clamp(Je0.y * 0.2 - 0.15, 0, 1.25) + Cam.up * 1.15 + Cam.gi * 1.3 - (r ? 0.7 : 0), a + cos(d) * g),
+    (ln.set(o + sin(dl) * g, lerp(1.35, cur.id === "ryu" ? 2.1 : 1.8, clamp(h / 8)) + (n.y || 0) * 0.12 + big * clamp(Je0.y * 0.2 - 0.15, 0, 1.25) + Cam.up * 1.15 + Cam.gi * 1.3 - (r ? 0.7 : 0), a + cos(dl) * g),
       Cam.p.lerp(Je, 1 - Math.exp(-13 * i)),
       Cam.l.lerp(ln, 1 - Math.exp(-11 * i)),
       (u = 1));
@@ -2407,12 +2410,15 @@ function tailFire(m, b) {
       fx.dot({ x: T.tip.x, y: T.tip.y, z: T.tip.z, vy: 1.3, r0: 0.34, r1: 0.12, life: 0.6, k: 4, c: FOXC[floor(rnd() * 2.3)] });
   });
 }
-var W3 = 0,
+/** 肩ごしにまわりこむ量。背の低い相手、足もとで技を出す相手ほど大きい */
+var SHO = { musha: 0.75, kyubi: 0.9, tengu: 0.75, tanuki: 0.8, kappa: 0.8, shuten: 0.85, karakuri: 0.7, hoo: 0.7, ushi: 0.5, fura: 0.75 },
+  W3 = 0,
   Z2 = 1,
   Mh = { n: 0, ms: 0 };
 function readInput() {
   let [i, t] = Input.move(),
-    e = Cam.yaw + Cam.oy + (Cam.so || 0),
+    // 肩ごしのときも、上をたおせば、ほぼ相手のほうへ進む
+    e = Cam.yaw + Cam.oy + (Cam.so || 0) * (cur.id === "kage" ? 1 : 0.4),
     n = Input.take();
   return {
     mx: sin(e) * t - cos(e) * i,

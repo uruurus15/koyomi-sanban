@@ -21,7 +21,7 @@ var TN_FORM = { okama: "kama", jizo: "jizo" },
     hp: 4600,
     poise: 165,
     rad: 1.6,
-    gap: [38, 27, 17],
+    gap: [31, 20, 12],
     song: "tanuki",
     stage: "satoyama",
     level: 5,
@@ -226,7 +226,7 @@ var TN_FORM = { okama: "kama", jizo: "jizo" },
                 (f, b) => {
                   b.guard = null;
                   b.hard = 0;
-                  Object.assign(d, { k, fx: b.x, fz: b.z, h: f.strike({ kind: "circle", on: "p", r: 3, delay: A, lock: 15, act: 4, dmg: 26, kb: 10, look: "slam2" }) });
+                  Object.assign(d, { k, fx: b.x, fz: b.z, h: f.strike({ kind: "circle", on: "p", r: 3, delay: A, lock: 13, act: 4, dmg: 27, kb: 10, look: "slam2" }) });
                   b.air = !0;
                   f.emit("leap");
                 },
@@ -288,7 +288,7 @@ var TN_FORM = { okama: "kama", jizo: "jizo" },
                       a = q + s * k * 2.4,
                       [x, z] = tnIn(f.p.x + sin(a) * r, f.p.z + cos(a) * r, 12);
                     P.push([x, z]);
-                    f.strike({ kind: "circle", on: "", x, z, r: 1.75, delay: 62 + k * 7, act: 3, dmg: 16, kb: 6, look: "koban", quiet: k ? 1 : 0, i: k });
+                    f.strike({ kind: "circle", on: "", x, z, r: 1.75, delay: 62 + k * 7, act: 3, dmg: 18, kb: 6, look: "koban", quiet: k ? 1 : 0, i: k });
                   }
                   // 本物の小判: 拾うと、青い帯がたまる
                   let g = (b.dir + PI + (f.rnd() - 0.5) * 2.4) % TAU,
