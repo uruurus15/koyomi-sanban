@@ -355,6 +355,17 @@ defSounds("fight", {
     }
     return Mt(o, 0.74);
   },
+  // 風神雷神: ふたりの声と、連なる太鼓
+  roarF: () => {
+    let o = X(2.6);
+    for (let [at, f, l] of [[0, 196, 1.1], [0.55, 104, 2]]) {
+      let v = Vt(en(l, f * 1.15, f * 0.8, 2.2, 9, 7), en(l, f * 2, f * 1.45, 1.2, 11, 9), We(Ut(X(l), 361 + f), f > 150 ? 1500 : 640, 1));
+      v = Ot(li(ys(v, f > 150 ? 24 : 17, 0.6), f > 150 ? 2700 : 1700), 0.05, l * 0.94, 1.15);
+      let s = Math.floor(at * 44100);
+      for (let i = 0; i < v.length && s + i < o.length; i++) o[s + i] += v[i];
+    }
+    return Mt(Vt(o, Jo(2.6, 7, (i) => ci(X(0.4), 92 - i * 4, 1, 0, 0.1), 4)), 0.76);
+  },
   // 隠神刑部: 腹つづみ、どろん、鉄の釜、石、小判、「ワーッハッハ」
   pon: () => Mt(Vt(Ot(en(0.7, 262, 176, 1.5, 0, 3), 0.002, 0.42, 1.5), ci(X(0.7), 88, 0.9, 0, 0.12), It(X(0.4), 392, Sn, 0.5, 0, 0.06), Ot(li(Ut(X(0.1), 301), 2200), 0.001, 0.03)), 0.62),
   doron: () => Mt(Vt(ci(X(0.6), 74, 0.9, 0, 0.12), Ot(li(Ut(X(0.9), 302), 1500), 0.004, 0.7, 1.5), Ot(en(0.5, 240, 880, 0.7, 14, 17), 0.02, 0.36, 1.4), Ot(We(Ut(X(0.6), 303), 2600, 0.8), 0.02, 0.4, 1.6)), 0.6),
@@ -477,7 +488,7 @@ function V2() {
   i && (i.state === "suspended" && i.resume(), !N3 && ((N3 = !0), O2(i, Cp(), g3())));
 }
 var sfx = (i, t = 1, e = 1) => E2(i, t, "fight", e);
-var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG", jorou: "roarJ", shuten: "roarS", karakuri: "roarN", orochi: "roarO", hoo: "roarH", tanuki: "roarP", kappa: "roarKp", kage: "roarU2" },
+var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu: "roarT", gasha: "roarG", jorou: "roarJ", shuten: "roarS", karakuri: "roarN", orochi: "roarO", hoo: "roarH", tanuki: "roarP", kappa: "roarKp", fura: "roarF", kage: "roarU2" },
   EV_SOUND = {
     dodge: () => sfx("dodge", 1),
     swing: (i) => sfx(i.n === "a4" ? "swing3" : "swing", 0.9, { a1: 1, a2: 1.08, a3: 0.94, a4: 0.9 }[i.n]),
@@ -638,7 +649,26 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     koura: () => sfx("spinsilk", 0.9, 0.7),
     dobon: (i) => sfx("bigsplash", i.s ? 0.6 : 1.1, i.s ? 1.25 : 0.85),
     oyogi: () => (sfx("bigsplash", 0.8, 1.2), sfx("gust", 0.8, 1.3)),
-    chakuchi: () => (sfx("slam", 1.4, 0.66), sfx("bigsplash", 1)),
+    chakuchi: (i, t) => (sfx("slam", 1.4, 0.66), t === "fura" ? (sfx("gust", 0.8, 0.8), i.i && sfx("thunder", 0.7, 1.1)) : sfx("bigsplash", 1)),
+    frlead: (i) => (sfx("gust", 0.5, 1.3), i.i && sfx("don", 0.6, 1.2)),
+    frsup: (i) => (i.i ? sfx("don", 0.8, 1.1) : sfx("gust", 0.6, 1.2)),
+    frgrunt: () => sfx("tanu", 0.8, 0.62 + Math.random() * 0.08),
+    fukuro: (i) => sfx("inhale", 1, i.s === 2 ? 1.2 : 0.95),
+    tsumuji: (i) => sfx("gust", 0.8, 1.15 + (i.k % 3) * 0.06),
+    toppu: () => (sfx("gust", 1.3, 0.72), sfx("storm", 0.5, 1.2)),
+    kazenori: () => (sfx("gust", 1.2, 1), sfx("leap", 0.8)),
+    bachi: (i) => (i.k === 9 ? (sfx("slam", 1.2, 0.8), sfx("don", 1.3, 0.8)) : (sfx("bigblade", 0.7, 1.05 + (i.k % 2) * 0.12), sfx("don", 0.7, 1.15 + (i.k % 2) * 0.1))),
+    frdon: (i) => sfx("don", i.big ? 1.35 : 1, (i.big ? 0.72 : 0.9) + [0, 0.12, 0.05, 0.18, 0.09, 0.24, 0.15][i.k % 7]),
+    inazuma: () => (sfx("thunder", 1, 1.25), sfx("crack", 0.6, 1.3)),
+    kawari: () => (sfx("leap", 1, 0.9), sfx("gust", 0.9, 1.2)),
+    makizoe: (i) => (sfx("hari", 1.1, 0.8), sfx("tanu", 1.1, i.i ? 0.8 : 1.35)),
+    kenka: () => (sfx("breakk", 1.1), sfx("tanu", 1.2, 0.75), setTimeout(() => sfx("tanu", 1.1, 1.3), 240), setTimeout(() => sfx("hari", 1, 1.1), 420), setTimeout(() => sfx("hari", 1, 0.85), 700), setTimeout(() => sfx("tanu", 1, 1), 940)),
+    hasami: () => sfx("inhale", 1.1, 1.25),
+    hachiawase: () => (sfx("kan", 1.3, 0.55), sfx("slam", 1.3, 0.9), sfx("thunder", 0.9)),
+    suiyose: () => sfx("vortex", 1.2, 0.9),
+    oodaiko: () => (sfx("ouchi", 1.3, 0.8), sfx("thunder", 1.4, 0.8), sfx("don", 1.4, 0.6)),
+    oarashi: () => (sfx("storm", 1.3), sfx("gust", 1.2, 0.7)),
+    raiko: () => (sfx("thunder", 0.7, 1.2), sfx("don", 0.8, 1.2)),
     spill: (i) => sfx("pocha", 1.1, 1 + 0.12 * (3 - i.left)),
     refill: (i) => sfx("pocha", i.rain ? 0.6 : 1, 0.7),
     karappo: () => (sfx("breakk", 1, 1.2), sfx("gwa", 1.2, 1.3), sfx("ki", 1)),
@@ -703,7 +733,7 @@ var ROARS = { ushi: "roarU", musha: "roarM", ryu: "roarR", kyubi: "roarK", tengu
     phase: () => sfx("taiko", 1.1),
     fire0: (i) => {
       let t = i.q.look;
-      t === "koban" ? sfx("plume", 0.6, 0.9 + Math.random() * 0.3) : t === "konoha" ? i.q.quiet || (sfx("plume", 1, 0.8), sfx("gust", 0.6, 1.2)) : t === "kemuri" ? sfx("doron", 0.8, 1.2) : t === "tobikakari" ? sfx("leap", 0.7, 1.1 + Math.random() * 0.1) : t === "hidama" ? sfx("flame", 0.8, 0.9) : t === "hibashira" ? i.q.quiet || sfx("flare", 0.7, 0.75 + Math.random() * 0.15) : t === "hane" ? i.q.quiet || sfx("spear", 0.6, 1.4) : t === "maboroshi" ? (sfx("flap", 0.6, 1.2), sfx("foxfire", 0.6, 0.9)) : t === "gouen" ? (sfx("moeru", 1.3, 0.8), sfx("boom", 1.1, 0.8)) : t === "hoobi" ? Math.random() < 0.4 && sfx("flame", 0.5, 0.9) : t === "moon" ? (sfx("gouka", 1, 0.7), sfx("bigsplash", 0.7)) : t === "fox" ? i.q.quiet || sfx("flare", 0.9, 0.8) : t === "bolt" && i.q.kind !== "ring"
+      t === "koban" ? sfx("plume", 0.6, 0.9 + Math.random() * 0.3) : t === "raku" ? sfx("thunder", 0.75, 1.02 + Math.random() * 0.2) : t === "oroshi" ? sfx("gust", 1.1, 0.8) : t === "konoha" ? i.q.quiet || (sfx("plume", 1, 0.8), sfx("gust", 0.6, 1.2)) : t === "kemuri" ? sfx("doron", 0.8, 1.2) : t === "tobikakari" ? sfx("leap", 0.7, 1.1 + Math.random() * 0.1) : t === "hidama" ? sfx("flame", 0.8, 0.9) : t === "hibashira" ? i.q.quiet || sfx("flare", 0.7, 0.75 + Math.random() * 0.15) : t === "hane" ? i.q.quiet || sfx("spear", 0.6, 1.4) : t === "maboroshi" ? (sfx("flap", 0.6, 1.2), sfx("foxfire", 0.6, 0.9)) : t === "gouen" ? (sfx("moeru", 1.3, 0.8), sfx("boom", 1.1, 0.8)) : t === "hoobi" ? Math.random() < 0.4 && sfx("flame", 0.5, 0.9) : t === "moon" ? (sfx("gouka", 1, 0.7), sfx("bigsplash", 0.7)) : t === "fox" ? i.q.quiet || sfx("flare", 0.9, 0.8) : t === "bolt" && i.q.kind !== "ring"
         ? sfx("thunder", 0.8, 0.95 + Math.random() * 0.15)
         : t === "storm"
           ? sfx("thunder", 1.4, 0.8)

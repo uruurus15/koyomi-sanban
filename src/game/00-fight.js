@@ -426,6 +426,10 @@ var COMBO = {
     }
     /** 分け身の打ち: 自分の打ちに、すこしおくれてつづく */
     echo() {
+      if (this.rk > 0 && --this.rk === 0) {
+        let s = this.b;
+        s.st === "break" || s.st === "dead" || s.vis < 0.5 || s.gone || s.guard || (this.emit("raiko", { x: s.x, z: s.z }), this.hurt(38, "tail", 14));
+      }
       this.wake > 0 && --this.wake === 0 && this.emit("wakeend");
       let s = this.b,
         q = this.wq;
@@ -462,6 +466,7 @@ var COMBO = {
         l = this.reach(4, PI) || s;
       return (
         this.emit("hit", { d: t, crit: o, heavy: u, src: e, x: l.x, z: l.z, y: l.y || 1.4 }),
+        this.c.raiko && e[0] === "a" && this.stats.ev.hita % this.c.raiko === 0 && (this.rk = 9),
         e !== "tail" && e !== "fire" && (this.stop = u ? 6 : 3),
         s.hp <= a
           ? s.phase >= 3

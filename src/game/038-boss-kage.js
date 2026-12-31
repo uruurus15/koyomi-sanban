@@ -1,7 +1,7 @@
 /* かくし相手  影こよみ — 水鏡にうつった、もう一人のこよみ
    こよみと同じ大きさ、同じ杖の技。くわえて、これまでの相手の技をうつして使う。
    姿は b.d.an = [動きの名, こま] で模型へつたえる。 */
-var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "tanuki", "kappa", "gasha", "jorou", "shuten", "karakuri", "orochi", "hoo"],
+var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "tanuki", "kappa", "gasha", "jorou", "shuten", "karakuri", "orochi", "hoo", "fura"],
   /** 打つ技の動き。ふりかぶりで止め、打つこまに合わせてふりぬく */
   KG_HIT = { a1: [8, 5], a2: [8, 5], a3: [9, 5], a4: [17, 11], thrust: [10, 7] },
   kgAn = (b, name, t, fire) => {
@@ -440,6 +440,19 @@ var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "tanuki", "kappa", "gas
                 },
               ]);
             E = T + n * 40 + 40;
+          } else if (c === "fura") {
+            // 影の風と雷: つむじ風が三すじ追い、同じ間で、かみなりが足もとをねらう
+            let n = hard ? 5 : 4;
+            for (let j = 0; j < (hard ? 4 : 3); j++)
+              ev.push([
+                T + j * 5,
+                (f, b) => {
+                  let a = f.angTo() + (j - (hard ? 1.5 : 1)) * 0.62;
+                  whirl(f, b.x + sin(a) * 1.2, b.z + cos(a) * 1.2, a, 6.4, { r: 0.8, dmg: 12, life: 200, cv: (f.rnd() - 0.5) * 0.02 });
+                },
+              ]);
+            for (let k = 0; k < n; k++) ev.push([T + 16 + k * 25, (f) => f.strike({ kind: "circle", on: "p", r: 1.8, delay: 44, lock: 16, act: 4, dmg: 14, kb: 6, look: "raku", quiet: k })]);
+            E = T + 16 + n * 25 + 44;
           } else if (c === "hoo") {
             // 影の火の鳥が、三方から順に飛びこむ
             let n = hard ? 3 : 2;

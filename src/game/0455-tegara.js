@@ -15,6 +15,7 @@ var TEGARA = {
     karakuri: { of: "karakuri", s: "止", name: "ぴたり", t: "数えうたのあと、一度も見つからずに勝つ。", ok: (f) => f.cnt("mita") > 0 && !f.cnt("mitsuke") },
     orochi: { of: "orochi", s: "樽", name: "酔いつぶし", t: "酒樽で、首を2つ酔わせて勝つ。", ok: (f) => f.cnt("nomu") > 1 },
     hoo: { of: "hoo", s: "卵", name: "卵わり", t: "卵に返ったところを、打ちわって勝つ。", ok: (f) => f.cnt("wareta") > 0 },
+    fura: { of: "fura", s: "鼓", name: "けんか両成敗", t: "ふたりに、兄弟げんかを三回させて勝つ。", ok: (f) => f.cnt("kenka") > 2 },
     kage: { of: "kage", s: "飯", name: "つまみ食い", t: "影の食べるおにぎりを、打ちおとして勝つ。", ok: (f) => f.cnt("kdrop") > 0 },
     // 腕だめし
     hatsu: { s: "初", name: "初陣", t: "だれかに勝つ。", ok: () => !0 },

@@ -1,9 +1,9 @@
 /* 影こよみの舞台「水鏡」: 夜の湖の上。水は平らな鏡で、空も人もさかさまにうつす。
    まわりに六つの銅鏡。これまでの相手のしるしが、影うつしのときに光る。 */
-var KG_SIGN = { ushi: "牛", musha: "朧", ryu: "雷", kyubi: "狐", tengu: "天", tanuki: "狸", kappa: "皿", gasha: "骸", jorou: "蛛", shuten: "酒", karakuri: "絡", orochi: "蛇", hoo: "鳳" },
+var KG_SIGN = { ushi: "牛", musha: "朧", ryu: "雷", kyubi: "狐", tengu: "天", tanuki: "狸", kappa: "皿", gasha: "骸", jorou: "蛛", shuten: "酒", karakuri: "絡", orochi: "蛇", hoo: "鳳", fura: "風" },
   /** 題の木札の色 */
-  CARD_C = { ushi: "#e0705a", musha: "#6a9cf0", ryu: "#5ad0e0", kyubi: "#b894f8", tengu: "#f09a3c", tanuki: "#d8a850", kappa: "#58c890", gasha: "#5ce0a4", jorou: "#f07898", shuten: "#f0542c", karakuri: "#f0a0b8", orochi: "#7cc06a", hoo: "#ffc848", kage: "#a8b4ff" },
-  KG_ANG = { ushi: 0.24, musha: -0.24, ryu: 0.724, kyubi: -0.724, tengu: 1.207, tanuki: -1.207, kappa: 1.69, gasha: -1.69, jorou: 2.174, shuten: -2.174, karakuri: 2.657, orochi: -2.657, hoo: 3.1416 };
+  CARD_C = { ushi: "#e0705a", musha: "#6a9cf0", ryu: "#5ad0e0", kyubi: "#b894f8", tengu: "#f09a3c", tanuki: "#d8a850", kappa: "#58c890", gasha: "#5ce0a4", jorou: "#f07898", shuten: "#f0542c", karakuri: "#f0a0b8", orochi: "#7cc06a", hoo: "#ffc848", fura: "#7ce0c0", kage: "#a8b4ff" },
+  KG_ANG = { ushi: 0.224, musha: -0.224, ryu: 0.673, kyubi: -0.673, tengu: 1.122, tanuki: -1.122, kappa: 1.571, gasha: -1.571, jorou: 2.020, shuten: -2.020, karakuri: 2.468, orochi: -2.468, hoo: 2.917, fura: -2.917 };
 function kagamiPanorama(root, width, R, fl) {
   panorama(
     root,

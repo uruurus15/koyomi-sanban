@@ -15,5 +15,6 @@ var MOVES = {
   tanuki: { kiseru: "煙管ふり", hayashi: "狸ばやし", okama: "ころがり茶釜", jizo: "石地蔵", koban: "木の葉小判", kemuri: "煙の輪", shippo: "しっぽ", kurabe: "化けくらべ", oobake: "大化け" },
   kappa: { harite: "張り手", buchi: "ぶちかまし", shiko: "四股", mizu: "水でっぽう", neko: "猫だまし", nobi: "のび腕", koura: "甲羅まわし", moguri: "もぐり", kumi: "はっけよい", oomizu: "大水" },
   hoo: { tsuba: "翼打ち", tsui: "ついばみ", wataru: "火わたり", ame: "羽根の雨", hashira: "火柱", tsume: "わしづかみ", o: "尾ばらい", nichirin: "日輪", kagero: "陽炎", yomi: "よみがえり" },
+  fura: { tsumuji: "つむじ風", fukuro: "風袋", kazenori: "風のり", bachi: "撥打ち", taiko: "雷太鼓", inazuma: "稲妻", kawari: "いれかわり", hasami: "はさみうち", suiyose: "風雷陣", ran: "大嵐" },
   kage: { renda: "四つ打ち", tsuki: "突き", tame: "大狐火", nuke: "うしろ取り", kagami: "水の構え", nigiri: "おにぎり", utsushi: "影うつし", kokono: "九つの影火", suigetsu: "水月" },
 };
