@@ -2,7 +2,7 @@ var X3 = "koyomi-boss",
   rnd = Math.random,
   damp = (i, t, e, n) => i + (t - i) * (1 - Math.exp(-e * n)),
   dampAng = (i, t, e, n) => i + wrapAng(t - i) * (1 - Math.exp(-e * n)),
-  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1, kata: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, day: { n: 0, b: 0, L: {} }, seen: 0, last: "ushi", wear: "beni", charm: "none", ok: "kyubi", got: {}, teg: {}, okw: {} };
+  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1, kata: 1, line: 0 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, day: { n: 0, b: 0, L: {} }, seen: 0, last: "ushi", wear: "beni", charm: "none", ok: "kyubi", got: {}, teg: {}, okw: {} };
 try {
   let i = JSON.parse(localStorage.getItem(X3) || "{}");
   (Object.assign(Save.opt, i.opt),
@@ -55,6 +55,7 @@ var store = () => {
     six: { name: "全員つづけて", won: "ひとり残らず勝った", again: "はじめから全員", list: () => (locked(HIDDEN) ? EVERY : [...EVERY, HIDDEN]) },
   },
   EASE = ["やさしい", "ふつう", "きびしい"],
+  lineText = () => (Save.opt.line === 1 || (!Save.opt.line && Save.opt.ease === 0) ? "攻撃の来る所が、床に赤く出る" : "予測線なし。構えと床の前ぶれを見てよける"),
   RANKS = ["", "人", "地", "天"],
   /** 勝ちぶり。受けた傷と、食べたおにぎりで決まる */
   rankOf = (f) => {
@@ -295,7 +296,7 @@ function refreshInfo() {
   UI.title.classList.toggle("lock", lk);
   UI.title.querySelector("[data-a=tour]").classList.toggle("nb", !Save.day.L[dayKey()] && EVERY.some(beaten));
   if (lk) UI.info.innerHTML = `<h2><small>${i.title}</small>？？？</h2><p>水鏡に、だれもうつっていない。<br>十四体すべてに勝つと、ひらく。</p><div class="rec">のこり ${leftFor()}体</div>`;
-  else UI.info.innerHTML = `<h2${i.name.length > 5 ? ' class="ln"' : ""}><small>${i.title}</small>${i.name}</h2><div class="lv">手ごわさ ${"◆".repeat(i.level)}<b>${"◆".repeat(8 - i.level)}</b><button data-a="emaki">絵巻</button></div><p>${i.note}</p><div class="rec">${t.n ? `挑んだ回数 ${t.n}　勝った回数 ${t.w}${t.w ? `<br>いちばん早い勝ち ${fmtTime(t.t)}` : ""}` : "まだ戦っていない"}</div><div class="seg"><span>つよさ</span>${EASE.map((e, n) => `<button data-a="ease" data-n="${n}"${n === Save.opt.ease ? ' class="on"' : ""}>${e}</button>`).join("")}</div>`;
+  else UI.info.innerHTML = `<h2${i.name.length > 5 ? ' class="ln"' : ""}><small>${i.title}</small>${i.name}</h2><div class="lv">手ごわさ ${"◆".repeat(i.level)}<b>${"◆".repeat(8 - i.level)}</b><button data-a="emaki">絵巻</button></div><p>${i.note}</p><div class="rec">${t.n ? `挑んだ回数 ${t.n}　勝った回数 ${t.w}${t.w ? `<br>いちばん早い勝ち ${fmtTime(t.t)}` : ""}` : "まだ戦っていない"}</div><div class="seg"><span>つよさ</span>${EASE.map((e, n) => `<button data-a="ease" data-n="${n}"${n === Save.opt.ease ? ' class="on"' : ""}>${e}</button>`).join("")}</div><div class="ln2">${lineText()}</div>`;
   for (let e of UI.cards) {
     let n = record(e.dataset.b);
     let q = locked(e.dataset.b);
@@ -483,8 +484,8 @@ function beginFight() {
       store(),
       tell(
         Input.mode === "touch"
-          ? "地面が赤くなったら、そこから離れるか、当たる直前によける"
-          : "地面が赤くなったら、そこから離れるか、当たる直前に " + ACTIONS[4][Input.mode === "pad" ? 3 : 2] + " でよける",
+          ? (lineOn() ? "床が赤くなったら、そこから離れるか、当たる直前によける" : "相手が大きく構えたら、離れるか、当たる直前によける")
+          : (lineOn() ? "床が赤くなったら" : "相手が大きく構えたら") + "、離れるか、当たる直前に " + ACTIONS[4][Input.mode === "pad" ? 3 : 2] + " でよける",
         6,
       )));
 }
@@ -790,6 +791,9 @@ var COMMANDS = {
   q: () => {
     ((Save.opt.q = (quality() + 1) % 3), store(), resize(), refreshOpts());
   },
+  line: () => {
+    ((Save.opt.line = ((Save.opt.line || 0) + 1) % 3), store(), refreshOpts(), refreshInfo());
+  },
   kata: () => {
     ((Save.opt.kata = Save.opt.kata ? 0 : 1), store(), refreshOpts());
   },
@@ -849,6 +853,7 @@ function refreshOpts() {
   let i = { mus: Cp(), se: y3(), shake: Save.opt.shake, look: Save.opt.look };
   for (let t of UI.opt.querySelectorAll("input")) ((t.value = i[t.dataset.o]), (t.nextElementSibling.textContent = t.value));
   ((UI.opt.querySelector("[data-a=q]").textContent = s8[quality()]),
+    (UI.opt.querySelector("[data-a=line]").textContent = ["おまかせ", "いつも出す", "出さない"][Save.opt.line || 0]),
     (UI.opt.querySelector("[data-a=kata]").textContent = Save.opt.kata ? "肩ごし" : "まうしろ"),
     (UI.opt.querySelector("[data-a=inv]").textContent = Save.opt.inv ? "逆にする" : "ふつう"),
     (UI.opt.querySelector("[data-a=mouse]").textContent = Save.opt.mouse ? "左で打つ・右でよける" : "見まわす"),
@@ -2221,6 +2226,7 @@ function updateActors(i, t) {
     });
   }
   s.b.tails && !paused && !fight.over && tailFire(s.b, n);
+  !paused && !fight.over && gankou(s, n, i, camera);
   s.id === "gasha" && !paused && !fight.over && gashaAura(s.b, n);
   s.id === "tengu" && !paused && !fight.over && tenguWind(s.b, n);
   n.guard &&

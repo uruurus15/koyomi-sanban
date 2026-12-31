@@ -416,7 +416,12 @@ var jrStyle = (kind, r, e) => ({
           }
         }
       } else if (id === "hiki") {
-        if (t < d.T + d.W - 4) (weave(0.6), (P.rx = -0.24), (P.jw = 0.4));
+        if (t < d.T + d.W - 4) {
+          // 背のびして、腹を下から前へまわし、糸をたぐる
+          let e = smooth(t / 18);
+          (P.y = 0.75 * e), (P.rx = -0.46 * e), (P.ax = -1.0 * e), (P.hx = 0.35 * e), (P.jw = 0.15);
+          front((s) => [s * (0.35 + 0.3 * abs(sin(T * 9 + s))), 1.5 + 0.5 * sin(T * 9 + s * 1.5), 3.6, 0.35, 1]);
+        }
         else if (d.got) (front((s) => [s * 0.4, 1.7 + 0.5 * sin(T * 16 + s * 1.6), 2.6 + 0.8 * cos(T * 16 + s * 1.6), 0.5, 1]), (P.rx = -0.2), (P.z = -0.3), (P.jw = 0.9));
         else (front((s) => [s * 0.8, 0.7 + 0.2 * sin(T * 6 + s), 3.8, 0.3, 1]), (P.y = -0.6), (P.rx = 0.2), (P.hx = 0.3), (P.hy = 0.35 * sin(T * 3)), (P.jw = 0.5));
       } else if (id === "harai") {
@@ -425,10 +430,11 @@ var jrStyle = (kind, r, e) => ({
         P.y = t < 28 ? 0.2 : -0.6;
         kk = t < 28 ? 0.2 : 0.5;
       } else if (id === "kogumo") {
-        P.ax = 0.42 + 0.1 * sin(T * 26);
-        P.ay = 0.12 * sin(T * 19);
-        P.rx = 0.12;
-        P.y = -0.3;
+        P.ax = 0.75 + 0.14 * sin(T * 26);
+        P.ay = 0.22 * sin(T * 19);
+        P.rx = 0.34;
+        P.hx = -0.25;
+        P.y = -0.85;
         P.jw = 0.5;
       } else if (id === "tenjo") {
         if (t < 14) (P.y = -0.8), (kk = 0.3);

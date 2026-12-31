@@ -63,7 +63,12 @@ gl_FragColor.rgb *= kM; } }`,
     "float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); } float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1,0)), f.x), mix(h21(i + vec2(0,1)), h21(i + vec2(1,1)), f.x), f.y); }",
   pw = { circle: 0, sector: 1, line: 2, ring: 3, safe: 4 },
   Wo = { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlpha, transparent: !0, depthWrite: !1 },
+  /** いま予測線を出しているか */
+  LINE = !0,
   Telegraph = class {
+    hide() {
+      for (let m of this.pool) m.visible = !1;
+    }
     constructor(t) {
       this.pool = [];
       let e = new tr(2, 2);
@@ -1077,6 +1082,7 @@ var Hm = class {
       let n = (this.root = new Group());
       (t.add(n),
         (this.dec = new Telegraph(n)),
+        (this.kiz = new Kizashi(n)),
         (this.wav = new RingFx(n)),
         (this.dots = new Dots(n, 1500)),
         (this.bolts = new Strikes(n)),
@@ -1261,7 +1267,7 @@ var Hm = class {
       this.t += e;
       let l = this.t;
       (t &&
-        (this.dec.update(t, l),
+        ((LINE = lineOn()) ? (this.dec.update(t, l), this.kiz.hide()) : (this.dec.hide(), this.kiz.update(t, l, e, this.dots)),
         this.wav.update(t, l, e, this.dots),
         this.str.update(t, l, e, s, this.dots),
         this.fly.update(t, l, e, this.dots, this.bolts),

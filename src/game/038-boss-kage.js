@@ -552,7 +552,7 @@ var KG_COPY = ["ushi", "musha", "ryu", "kyubi", "tengu", "tanuki", "kappa", "gas
             );
             t0 += D[k] + 8;
           }
-          return { dur: t0 + 50, rest: 20, d, ev, step: (f, b, t, dt) => (turnTo(b, f, 0.06 * dt), (b.d.an = ["charge", 30]), (b.d.chg = 1)) };
+          return { dur: t0 + 50, rest: 20, d, ev, step: (f, b, t, dt) => (turnTo(b, f, 0.06 * dt), (b.d.an = ["special", t < 26 ? t : 30 + 3 * sin(t * 0.08)]), (b.d.chg = 1)) };
         },
       },
     },

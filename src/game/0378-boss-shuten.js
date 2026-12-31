@@ -266,12 +266,13 @@ var ST_CAP = 8,
         make: (f, b) => {
           let n = [3, 4, 5][b.phase - 1],
             P = 19,
-            E = 26 + n * P,
+            W = 34,
+            E = W + n * P,
             snap = b.phase > 1,
             ev = [[2, (f) => f.emit("grunt")]];
           for (let k = 0; k < n; k++)
             ev.push([
-              26 + k * P,
+              W + k * P,
               (f, b) => {
                 let lead = 0.3 + f.rnd() * 0.35,
                   j = k ? 4.5 : 0,
@@ -286,7 +287,7 @@ var ST_CAP = 8,
               },
             ]);
           snap && ev.push([E + 24, (f, b) => (f.emit("snap"), b.d.pools.forEach((q, i) => stLight(f, q, 0, 34 + i * 5)))]);
-          return { dur: E + (snap ? 76 : 40), rest: 18, d: { n, P, E, snap }, ev, step: (f, b, t, dt) => (turnTo(b, f, 0.055 * dt), t < E && f.dist() < 4 && advance(b, -3.4, dt)) };
+          return { dur: E + (snap ? 76 : 40), rest: 18, d: { n, P, W, E, snap }, ev, step: (f, b, t, dt) => (turnTo(b, f, 0.055 * dt), t < E && f.dist() < 4 && advance(b, -3.4, dt)) };
         },
       },
       /* 大盃: ごくごくと飲む。打ちこめば、むせて倒れる。飲みほされると、しばらく火をまとう */

@@ -73,13 +73,22 @@ var KY_REST = {
     ),
     harai: kyKeys(
       [0, {}],
-      [22, { body: [0.16, 0.3, 0.08], by: -0.25, bz: 0.15, neck: [0.1, -0.7, 0], low: 1, fan: 0.35, ear: 1, jaw: 0.3 }, "o"],
-      [32, { body: [0.2, -0.42, -0.1], by: -0.05, neck: [0.1, 0.7, 0], low: 1, fan: 0.5, jaw: 0.6 }, "q"],
+      [22, { body: [0.1, 0.92, 0.16], by: -0.4, bz: 0.15, ...kyFront(0.62, 0, 1.1), ...kyHind(0.66, 0, -1.0), neck: [0.05, -1.2, 0], low: 1, fan: 0.35, ear: 1, jaw: 0.4 }, "o"],
+      [32, { body: [0.2, -0.62, -0.12], by: -0.05, neck: [0.1, 0.7, 0], low: 1, fan: 0.5, jaw: 0.6 }, "q"],
       [44, { body: [0.12, -0.3, 0], low: 0.8 }],
       [64, REST],
     ),
     yari: kyKeys([0, {}], [26, { body: [0.14, 0, 0], by: -0.5, ...kyFront(0.62, 0, 1.25), ...kyHind(0.62, 0, -1.15), neck: [-0.3, 0, 0], jaw: 0.55, ear: 1, fan: 1 }, "o"]),
     call: kyKeys([0, {}], [16, KY_HOWL, "o"], [34, { ...KY_HOWL, neck: [-0.7, 0, 0] }], [50, { neck: [-0.18, 0, 0], jaw: 0.25, fan: 1.1, body: [-0.05, 0, 0], ear: 0.3 }]),
+    // 狐火: うしろ足で立ち、片手で火をまねく
+    maneki: kyKeys(
+      [0, {}],
+      [20, { body: [-0.56, 0.12, 0.05], by: 0.16, bz: -0.35, fR: [-0.62, 2.75, 1.2], fL: [0.55, 1.25, 1.35], ...kyHind(0.52, 0, -0.7), neck: [0.42, -0.1, 0.12], jaw: 0.3, ear: 0.4, fan: 1.35 }, "o"],
+      [58, { fR: [-0.66, 3.0, 0.95], body: [-0.62, 0.16, 0.05] }],
+      [66, { body: [-0.3, -0.1, 0], fR: [-0.4, 1.35, 2.35], neck: [0.1, 0, 0], jaw: 0.75, by: 0 }, "q"],
+      [80, { fR: [-0.4, 1.2, 2.2] }],
+      [98, REST],
+    ),
     intro: kyKeys(
       [0, { body: [-0.42, 0, 0], by: -0.42, bz: -0.35, ...kyFront(0.24, 0, 0.72), ...kyHind(0.5, 0, -0.75), neck: [0.52, 0, 0], fan: 0.08, low: 0.25, ear: 0 }],
       [46, { neck: [0.42, 0.12, 0.08], fan: 0.12 }],
@@ -990,10 +999,11 @@ var KY_REST = {
             o.ear = u;
             o.jaw = 0.1 + 0.35 * u;
             o.fan = 0.75;
-            if (q > W - 9) (setPose(o, { ...KY_CROUCH, by: -0.72, bz: -0.5, jaw: 0.55, neck: [0.18, 0, 0] }), (k = 0.4));
+            // 走りだす前: 前足をつっぱり、胸を地につけて、尻を高くあげる
+            if (q > 4) (setPose(o, { body: [0.42 * u, 0, 0.05 * sin(this.t * 22) * u], by: -0.55 * u, bz: -0.45 * u, ...kyFront(0.6, 0, lerp(1.2, 2.0, u)), ...kyHind(0.55, 0, -0.9), neck: [-0.5 * u, 0, 0], jaw: 0.1 + 0.45 * u, ear: 1, fan: 0.55, low: 0 }), (k = 0.34));
           } else o.by -= 0.2;
         }
-      } else if (id === "kitsunebi") (sample(o, KY_POSES.call, c), (tk = 0.12));
+      } else if (id === "kitsunebi") (sample(o, KY_POSES.maneki, c < 112 ? c : c - 108), (tk = 0.2), (k = 0.3));
       else if (id === "yomeiri") {
         sample(o, KY_POSES.call, c);
         let q = (c - 34) % 52;

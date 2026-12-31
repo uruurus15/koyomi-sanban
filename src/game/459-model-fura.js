@@ -731,7 +731,7 @@ var FR_BASE = {
       else if (id === "kazenori") {
         if (d.run === 1) (setPose(o, { ...FR_FLY, hr: [-0.95, 2.15, 0.85], hl: [0.95, 2.15, 0.85], inf: 1.12 }), (a = 0.6));
         else if (d.run === 2) (setPose(o, { by: -0.15, chest: [-0.25, 0.3, 0], jaw: 0.4, inf: 0.6 }), (a = 0.16));
-        else (setPose(o, { ...FR_CROUCH, chest: [0.15, 0, 0], bz: -0.34 * smooth(d.s / d.w0), hr: [-1.25, 2.2, -0.6], hl: [1.25, 2.2, -0.6], inf: 0.6 + 0.6 * smooth(d.s / d.w0) }), (shake = 0.5));
+        else (setPose(o, { ...FR_CROUCH, hip: [0.3, 0, 0], chest: [0.62, 0, 0], head: [-0.75, 0, 0], by: -0.5, bz: -0.55 * smooth(d.s / d.w0), fr: [-0.6, 0, -0.85], fl: [0.6, 0, 0.45], hr: [-1.25, 2.3, -0.85], hl: [1.25, 2.3, -0.85], inf: 0.6 + 0.6 * smooth(d.s / d.w0) }), (shake = 0.5));
       } else if (id === "bachi") {
         if (t < d.E - 22) {
           let n = clamp(floor((t - d.W - 8) / d.P) + 1, 0, d.n - 1),

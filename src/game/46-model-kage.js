@@ -170,6 +170,7 @@ var KG_COL = { ushi: "#ff7a48", musha: "#7aa4ff", ryu: "#6ae0ff", kyubi: "#d47af
       else if (st === "break") o = t < 26 ? { anim: "hurt", t: min(t, 14) } : t < 62 ? { guard: 1, low: 1, look: [0.24, 0] } : { anim: "special", t: 20 + (t - 62) * 0.7 };
       else if (st === "move" && an) {
         o = { anim: an[0], t: an[1], move: an[0] === "charge" ? this.mv * 0.6 : 0, mood: b.mv && b.mv.id === "kagami" ? "fierce" : undefined };
+        b.mv && b.mv.id === "suigetsu" && t > 26 && (o = { guard: 1, low: 1, shut: 1, look: [0.3, 0] }); // 目をとじ、月を待つ
         an[0] === "dodge" && D.da !== undefined && b.mv && b.mv.id === "sakeru" && t < 14 && (dir = D.da);
       } else o.move = this.mv;
       this.dr = this.dr === undefined ? dir : dampAng(this.dr, dir, 26, dt);
