@@ -2363,7 +2363,7 @@ function updateCamera(i, t) {
     Cam.up = damp(Cam.up || 0, f || cur.id === "ryu" || big || n.st === "dead" ? 0 : clamp((Je.y - (cur.id === "musha" ? 2.1 : 2.9)) / 2.3) * clamp(1.5 - h / 9), 5, i);
     // 山のように大きくなったら、もっと引く
     Cam.gi = damp(Cam.gi || 0, big || f || n.st === "dead" || cur.id === "ryu" ? 0 : clamp((Je.y - 4.9) / 2.4), 3, i);
-    ((Cam.d = damp(Cam.d, 6.4 + p + (f ? 2 : 0) + (r ? 1.6 : 0) + clamp((h - 6) * 0.14, 0, 1.3) + Cam.up * 2 + Cam.gi * 3.2 + Cam.ov * (r ? 4.4 : 3), 4, i)),
+    ((Cam.d = damp(Cam.d, 6.4 + p + (f ? 2 : 0) + (r ? (cur.id === "fura" ? 3.4 : 1.6) : cur.id === "fura" ? 0.6 : 0) + clamp((h - 6) * 0.14, 0, 1.3) + Cam.up * 2 + Cam.gi * 3.2 + Cam.ov * (r ? 4.4 : 3), 4, i)),
       (Cam.h = damp(Cam.h, 2.9 + (cur.id === "kage" ? 1.5 : 0) + p * 0.5 + (f ? 1.6 : 0) + clamp((4.5 - h) * 0.32, 0, 1.2) + Cam.ov * (r ? 6.4 : 5.4), 3 + Cam.ov * 2, i)));
     // 相手が自分と同じ背たけのとき、かさならないように肩ごしに見おろす
     // ほかの相手も、近いほど少しだけ横へまわり、ふりかぶりが頭でかくれないようにする

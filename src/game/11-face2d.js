@@ -1907,16 +1907,16 @@ function IM(i, t, e, n) {
       St(i, "rgba(20,16,50,0.5)"));
   (di(i, t, e, 0.8, 0.95), St(i, rt.gold), Pt(i, "#7a3f0a", n ? 0.2 : 0.3));
 }
-var zx = 30,
-  Nx = 42,
-  kM = 13,
+var HERO_BOX = [30, 42, 13],
   Fx = [null, null],
   Tm = () => {
     let i = document.createElement("canvas");
     return { c: i, g: i.getContext("2d") };
   };
 function LM(i, t, e, n, s) {
-  let r = Math.ceil(zx * 2 * n),
+  // t.box: [左右, 上, 下] 顔だけ要るときは、そこだけの紙にえがく
+  let [zx, Nx, kM] = t.box || HERO_BOX,
+    r = Math.ceil(zx * 2 * n),
     o = Math.ceil((Nx + kM) * n),
     a = i.cv || (i.cv = Tm()),
     u = a.g;

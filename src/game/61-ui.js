@@ -250,7 +250,7 @@ function updateHud(i, t, e, n) {
     }),
     z0("do", s.dodges, (o) => UI.act.dodge.classList.toggle("off", !o)),
     (a3 += t * 60),
-    (Ic.fa = (Ic.fa || 0) + t) > 0.05)
+    (Ic.fa = (Ic.fa || 0) + t) > 0.064)
   ) {
     Ic.fa = 0;
     let o = Is("canvas", UI.face),
@@ -267,6 +267,7 @@ function updateHud(i, t, e, n) {
         sy: 0.9,
         staff: !1,
         every: 3,
+        box: [13.4, 33.5, -7],
         low: s.hp <= 30,
         mood: s.hp <= 0 ? "down" : e ? "hurt" : n ? "happy" : "",
       }),
