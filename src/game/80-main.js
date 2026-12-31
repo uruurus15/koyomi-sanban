@@ -2200,11 +2200,14 @@ function updateActors(i, t) {
     (s.b.S.uEm.value = s.em),
     fight.b.phase > 1 && !paused && !fight.over && n.vis > 0.5 && !s.b.tails && !s.b.wings && rnd() < 0.12 * fight.b.phase)
   ) {
-    let _ = s.b.head3(Je);
+    // 顔にはかからないよう、左右のわきと背から立ちのぼる
+    let _ = s.b.head3(Je),
+      q = n.dir + (rnd() < 0.5 ? 1 : -1) * (1.25 + rnd() * 1.8),
+      w = 1 + rnd() * 0.5;
     fx.dot({
-      x: _.x + (rnd() - 0.5) * 2,
+      x: _.x + sin(q) * w,
       y: _.y - rnd() * 1.6,
-      z: _.z + (rnd() - 0.5) * 2,
+      z: _.z + cos(q) * w,
       vy: 1.4,
       r0: 0.42,
       r1: 0.2,

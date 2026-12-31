@@ -122,52 +122,113 @@ function kinunPanorama(root, width, fl) {
     width,
     -12,
     66,
-    (g, W, H, X, Y, D) => {
-      let B = rng(77);
+    (g, W, H, X, Y0, D) => {
+      // 筒に貼った絵は、高さが角度のタンジェントになる。見たとおりの角度でえがけるよう、割りつけなおす
+      let B = rng(77),
+        tn = (v) => Math.tan((v * PI) / 180),
+        T = H / (tn(66) - tn(-12)),
+        Y = (v) => (tn(66) - tn(v)) * T,
+        /** その高さでの、1度のたての長さ(横の1度を1として) */
+        sq = (v) => (T * PI) / 180 / cos((v * PI) / 180) ** 2 / D;
       fillAll(g, W, H, lgrad(g, 0, 0, 0, H, 0, "#c88a2c00", 0.16, "#cc9034", 0.5, "#e0ac48", 0.8, "#f4d484", 1, "#fff0c0"));
       // 箔足: 四角い箔のかさなり
       let s = D * 9;
-      for (let y = 0; y < H / s + 1; y++)
+      for (let y = 0; y < 10; y++)
         for (let x = 0; x < round(W / s); x++) {
           let w = W / round(W / s),
+            y0 = Y(66 - y * 8),
+            hh = Y(58 - y * 8) - y0,
             q = B(),
-            al = clamp(((y * s) / H - 0.12) * 5);
+            al = clamp(y * 0.6);
           g.fillStyle = (q < 0.33 ? "#a8691c" : q < 0.66 ? "#fff0b0" : "#d89c38") + ["18", "24", "30"][(B() * 3) | 0];
-          al > 0.4 && g.fillRect(x * w, y * s, w, s);
+          al > 0.4 && g.fillRect(x * w, y0, w, hh);
           g.fillStyle = "#8c5414" + (al > 0.4 ? "50" : "00");
-          g.fillRect(x * w, y * s, w, D * 0.12);
-          g.fillRect(x * w, y * s, D * 0.12, s);
+          g.fillRect(x * w, y0, w, D * 0.1);
+          g.fillRect(x * w, y0, D * 0.12, hh);
           g.fillStyle = "#fff4c8" + (al > 0.4 ? "60" : "00");
-          g.fillRect(x * w + D * 0.14, y * s + D * 0.14, w, D * 0.08);
+          g.fillRect(x * w + D * 0.14, y0 + D * 0.12, w, D * 0.08);
         }
       // たらしこみの雲
       let near = (m, f) => { for (let _ of [0, W, -W]) (g.save(), g.translate(_, 0), f(X(m)), g.restore()); },
-        moku = (m, y, w, h, C, sd) => near(m, (x) => cumulus(g, rng(sd), x, Y(y), w * D, h * D, C, -0.5, -0.8, 1)),
-        ink = ["#7c6c84", "#4c4464", "#2c2848"],
-        wh = ["#fffaf0", "#e8dcd8", "#b8a4b4"],
-        tl = ["#d0f0e4", "#7cb8b4", "#3c7488"];
-      moku(52, 30, 46, 13, ink, 5);
-      moku(74, 22, 34, 10, ["#a48c98", "#6c5c7c", "#3c3458"], 8);
-      moku(-56, 28, 44, 12, tl, 11);
-      moku(-82, 20, 36, 10, wh, 13);
-      moku(150, 27, 50, 13, wh, 17);
-      moku(196, 21, 44, 11, ink, 19);
-      moku(-132, 33, 36, 10, ink, 23);
+        // 高いところほど、筒の絵はたてに伸びて見える。そのぶん、つぶしてえがく
+        moku = (m, y, w, h, C, sd) =>
+          near(m, (x) => {
+            g.save();
+            g.translate(0, Y(y));
+            g.scale(1, sq(y + h / 2));
+            cumulus(g, rng(sd), x, 0, w * D, h * D, C, -0.5, -0.8, 1);
+            g.restore();
+          });
+      // 湧く雲: うろこのような丸をかさね、下へぼかす。絵屏風の雲
+      let waku = (m, y, w, h, [a, b, c, ln], sd) =>
+        near(m, (x) => {
+          let r = rng(sd),
+            W2 = (w * D) / 2,
+            H2 = h * D;
+          g.save();
+          g.translate(x, Y(y));
+          g.scale(1, sq(y + h / 2));
+          for (let q = 0; q < 4; q++) {
+            let n = 5 + q * 2,
+              C = [];
+            for (let i = 0; i < n; i++) {
+              let u = (i / (n - 1)) * 2 - 1,
+                R = H2 * (0.34 + 0.16 * r()) * (1 - 0.45 * abs(u) ** 3);
+              C.push([u * W2 * (0.5 + q * 0.16) + (r() - 0.5) * R, -H2 * (1 - q * 0.27) * (1 - 0.6 * u * u) + (r() - 0.5) * R * 0.5, R]);
+            }
+            for (let [X0, Y0, R] of C) { g.beginPath(); g.arc(X0, Y0, R + D * 0.13, 0, 7); g.fillStyle = ln; g.fill(); }
+            for (let [X0, Y0, R] of C) {
+              g.beginPath();
+              g.arc(X0, Y0, R, 0, 7);
+              g.fillStyle = lgrad(g, 0, Y0 - R, 0, Y0 + R, 0, a, 0.55, b, 1, c);
+              g.fill();
+              // うずのひとすじ
+              g.beginPath();
+              g.arc(X0 - R * 0.06, Y0 + R * 0.1, R * 0.62, 3.5, 5.9);
+              line(g, "#ffffff70", D * 0.16);
+            }
+          }
+          g.restore();
+          // すその霞
+          for (let q = 0; q < 5; q++) {
+            g.beginPath();
+            g.roundRect(x - W2 * (1.15 - q * 0.12) + (r() - 0.5) * W2 * 0.4, Y(y + 1.6 - q * 1.15), W2 * (2.1 - q * 0.3), Y(y) - Y(y + 1.5), (Y(y) - Y(y + 1.5)) / 2);
+            g.fillStyle = lgrad(g, 0, Y(y + 1.6 - q * 1.15), 0, Y(y + 0.1 - q * 1.15), 0, "#fff2bc", 1, "#ecc066");
+            g.fill();
+          }
+        }),
+        INK = ["#a898b8", "#6c6090", "#483e6c", "#241c40"],
+        WHT = ["#ffffff", "#f4e8e0", "#d0bcc8", "#8c6c84"],
+        TEA = ["#d8f6ea", "#8cc8c0", "#4c9098", "#1c4c5c"];
+      waku(64, 20, 34, 13, INK, 5);
+      waku(-62, 19, 34, 12, TEA, 11);
+      waku(-98, 24, 26, 10, WHT, 13);
+      waku(112, 23, 30, 11, WHT, 17);
+      waku(168, 19, 34, 12, TEA, 19);
+      waku(-148, 20, 34, 13, INK, 23);
+      waku(16, 27, 22, 8, WHT, 29);
+      waku(-24, 26, 20, 7, INK, 37);
       // 金の源氏雲
       let genji = (m, y, w, n, sd) =>
         near(m, (x) => {
-          let b = rng(sd);
+          // 帯をひとつながりのすがたにして、ふちどりは外がわだけ。切れこみのある源氏雲
+          let b = rng(sd),
+            HH = Y(y) - Y(y + 2.1),
+            L = [];
           for (let q = 0; q < n; q++) {
-            let WW = w * D * (0.6 + b() * 0.5),
-              HH = D * 2.5,
-              x0 = x - WW / 2 + (b() - 0.5) * w * D * 0.5,
-              y0 = Y(y) - q * HH * 0.94;
-            g.beginPath();
-            g.roundRect(x0, y0 - HH, WW, HH, HH / 2);
-            g.fillStyle = lgrad(g, 0, y0 - HH, 0, y0, 0, "#fff4c0", 0.5, "#f4cc70", 1, "#d89838");
-            g.fill();
-            line(g, "#9c5c1c", D * 0.26);
+            let WW = w * D * (0.6 + b() * 0.5);
+            L.push([x - WW / 2 + (b() - 0.5) * w * D * 0.5, Y(y) - q * HH * 0.92 - HH, WW]);
           }
+          let all = (e) => {
+            g.beginPath();
+            for (let [a, c, WW] of L) g.roundRect(a - e, c - e, WW + e * 2, HH + e * 2, HH / 2 + e);
+          };
+          all(D * 0.16);
+          g.fillStyle = "#b87830";
+          g.fill();
+          all(0);
+          g.fillStyle = lgrad(g, 0, Y(y) - n * HH * 0.95, 0, Y(y), 0, "#fff2c4", 0.6, "#f8dc94", 1, "#eabc64");
+          g.fill();
         });
       genji(4, 13, 34, 3, 31);
       genji(-34, 9, 30, 4, 33);
@@ -177,7 +238,7 @@ function kinunPanorama(root, width, fl) {
       genji(174, 9, 44, 4, 41);
       // すそは、まっ白な雲海へ
       for (let i = 0; i < 26; i++) moku(i * 13.9, -0.5 + (i % 3) * 1.2, 24, 6 + (i % 4), i % 2 ? ["#fffdf4", "#f0dcc4", "#c89c9c"] : ["#ffffff", "#e8dce4", "#a894b4"], 50 + i);
-      fadeDown(g, W, Y(3), Y(-7), "#fff4dc", 0.9);
+      fadeDown(g, W, Y(2), Y(-5), "#fff4dc", 0.92);
     },
     { fl },
   );
