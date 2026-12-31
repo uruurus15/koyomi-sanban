@@ -2,7 +2,7 @@ var X3 = "koyomi-boss",
   rnd = Math.random,
   damp = (i, t, e, n) => i + (t - i) * (1 - Math.exp(-e * n)),
   dampAng = (i, t, e, n) => i + wrapAng(t - i) * (1 - Math.exp(-e * n)),
-  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, day: { n: 0, b: 0, L: {} }, seen: 0, last: "ushi", wear: "beni", charm: "none", ok: "kyubi", got: {}, teg: {}, okw: {} };
+  Save = { opt: { shake: 6, look: 10, inv: 0, q: -1, ease: 1, mouse: 0, vib: 1, aid: 1, kata: 1 }, rec: {}, all: 0, all0: 0, all2: 0, run: null, day: { n: 0, b: 0, L: {} }, seen: 0, last: "ushi", wear: "beni", charm: "none", ok: "kyubi", got: {}, teg: {}, okw: {} };
 try {
   let i = JSON.parse(localStorage.getItem(X3) || "{}");
   (Object.assign(Save.opt, i.opt),
@@ -790,6 +790,9 @@ var COMMANDS = {
   q: () => {
     ((Save.opt.q = (quality() + 1) % 3), store(), resize(), refreshOpts());
   },
+  kata: () => {
+    ((Save.opt.kata = Save.opt.kata ? 0 : 1), store(), refreshOpts());
+  },
   inv: () => {
     ((Save.opt.inv = Save.opt.inv ? 0 : 1), store(), refreshOpts());
   },
@@ -846,6 +849,7 @@ function refreshOpts() {
   let i = { mus: Cp(), se: y3(), shake: Save.opt.shake, look: Save.opt.look };
   for (let t of UI.opt.querySelectorAll("input")) ((t.value = i[t.dataset.o]), (t.nextElementSibling.textContent = t.value));
   ((UI.opt.querySelector("[data-a=q]").textContent = s8[quality()]),
+    (UI.opt.querySelector("[data-a=kata]").textContent = Save.opt.kata ? "肩ごし" : "まうしろ"),
     (UI.opt.querySelector("[data-a=inv]").textContent = Save.opt.inv ? "逆にする" : "ふつう"),
     (UI.opt.querySelector("[data-a=mouse]").textContent = Save.opt.mouse ? "左で打つ・右でよける" : "見まわす"),
     (UI.opt.querySelector("[data-a=btn]").textContent = BTNSIZE[Save.opt.btn ?? 1]),
@@ -2363,7 +2367,7 @@ function updateCamera(i, t) {
       (Cam.h = damp(Cam.h, 2.9 + (cur.id === "kage" ? 1.5 : 0) + p * 0.5 + (f ? 1.6 : 0) + clamp((4.5 - h) * 0.32, 0, 1.2) + Cam.ov * (r ? 6.4 : 5.4), 3 + Cam.ov * 2, i)));
     // 相手が自分と同じ背たけのとき、かさならないように肩ごしに見おろす
     // ほかの相手も、近いほど少しだけ横へまわり、ふりかぶりが頭でかくれないようにする
-    let sm = cur.id === "kage" ? 1 : big || f || ov || n.st === "dead" ? 0 : (SHO[cur.id] || 0) * (r ? 0.7 : 1) * (1 - Cam.gi);
+    let sm = cur.id === "kage" ? 1 : big || f || ov || n.st === "dead" || !Save.opt.kata ? 0 : (SHO[cur.id] || 0) * (r ? 0.7 : 1) * (1 - Cam.gi);
     Cam.so = damp(Cam.so || 0, sm * (0.16 + 0.26 * clamp((6 - h) / 4)), 3, i);
     let d = Cam.yaw + Cam.oy + Cam.so,
       v = Cam.op,
